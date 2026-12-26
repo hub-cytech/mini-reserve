@@ -1,30 +1,40 @@
 # Changelog
 
-Ce fichier retrace les principales évolutions du projet Mini Reserv.
+Toutes les modifications importantes du projet sont
+documentées dans ce fichier.
 
-Les modifications sont regroupées par fonctionnalités et par étapes de développement.
+## [Non publié]
 
-## [En développement]
+### Ajouté
 
-### Initialisation du projet
-- Création du dépôt GitHub `mini-reserv`.
-- Mise en place de l'environnement Node.js.
-- Installation et configuration d'Express.
-- Création du serveur backend.
-- Mise en place de la connexion à la base de données MySQL.
-- Création du fichier `.gitignore`.
-
-### Gestion des chambres
-- Ajout de la route permettant d'afficher les chambres.
-- Ajout de la route permettant d'enregistrer une chambre.
-- Ajout de la route permettant de modifier une chambre.
-- Ajout de la route permettant de supprimer une chambre.
-
-### Gestion des réservations
-- Création de la table `reservations`.
-- Mise en place de la relation entre les réservations et les chambres à l'aide d'une clé étrangère.
-- Utilisation de `INNER JOIN` pour récupérer les informations associées aux chambres.
-- Ajout des routes CRUD pour les réservations.
-- Mise en place de la validation des dates.
+- Création du serveur avec Node.js et Express.js.
+- Connexion à la base de données MySQL.
+- Création des routes de gestion des chambres.
+- Création des routes de gestion des réservations.
+- Implémentation des opérations CRUD.
+- Consultation des ressources par identifiant.
+- Modification du statut des réservations avec PATCH.
+- Validation des données des chambres.
+- Validation des dates de réservation.
 - Vérification de l'existence des chambres.
-- Vérification des conflits de réservation et de la disponibilité des chambres.
+- Détection des conflits de réservation.
+- Protection contre la suppression des chambres
+  associées à des réservations.
+- Tests des endpoints avec Postman.
+- Création de la documentation du projet.
+
+### Modifié
+
+- Séparation des routes et des contrôleurs.
+- Réorganisation de la structure du backend.
+- Configuration de la connexion MySQL avec dotenv.
+- Exclusion du fichier .env du dépôt Git.
+
+### Corrigé
+
+- Gestion des doublons de numéros de chambre.
+- Gestion des dates de réservation invalides.
+- Gestion des chevauchements de réservations.
+- Vérification de la disponibilité lors de la
+  réactivation d'une réservation annulée.
+- Gestion des erreurs HTTP.

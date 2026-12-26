@@ -1,149 +1,82 @@
-# Journal de développement - Mini Reserv
+# Journal pédagogique
 
-Ce journal retrace les différentes étapes de réalisation du projet pédagogique Mini Reserv.
+Ce journal retrace les différentes étapes
+d'apprentissage du projet Mini Reserve.
 
-Il permet de conserver une trace du travail effectué, des notions étudiées, des difficultés rencontrées et des résultats obtenus.
+## 1. Création du serveur backend
 
----
+### Notions apprises
+- Initialisation d'un projet Node.js.
+- Installation des dépendances avec npm.
+- Création d'un serveur avec Express.
+- Utilisation du port 3000.
 
-## Séance 1 - Initialisation de l'environnement backend
+## 2. Connexion à MySQL
 
-### Objectif
-Préparer l'environnement de développement et mettre en place un premier serveur backend fonctionnel.
+### Notions apprises
+- Connexion à MySQL avec mysql2.
+- Utilisation des requêtes SQL.
+- Gestion des résultats et des erreurs.
+- Utilisation des requêtes paramétrées.
 
-### Environnement utilisé
-- Système : macOS
-- Environnement local : ServBay
-- Node.js : v22.22.2
-- npm : 10.9.7
-- MySQL : 8.4.10
+## 3. Création de l'API REST
 
-### Travail réalisé
-- Création du dossier `mini-reserv`.
-- Création du dossier `backend`.
-- Initialisation du projet Node.js avec `npm init -y`.
-- Installation d'Express avec `npm install express`.
-- Création du fichier `app.js`.
-- Mise en place d'une première route HTTP `GET /`.
-- Démarrage du serveur sur le port 3000.
+### Notions apprises
+- GET : consulter les données.
+- POST : ajouter des données.
+- PUT : modifier des données.
+- PATCH : modifier partiellement une ressource.
+- DELETE : supprimer des données.
+- Utilisation de Postman.
 
-### Résultat
-Le serveur a démarré correctement et la route principale a renvoyé le message :
+## 4. Gestion des chambres
 
-`Bienvenue sur MiniRéserv !`
+### Notions apprises
+- Création des opérations CRUD.
+- Validation des données reçues.
+- Gestion des numéros de chambre en double.
+- Différence entre id et numéro de chambre.
+- Gestion des codes de réponse HTTP.
 
-### Notions étudiées
-- Rôle de Node.js.
-- Fonctionnement d'Express.
-- Notion de serveur backend.
-- Route HTTP et méthode GET.
-- Démarrage d'un serveur avec `node app.js`.
+## 5. Gestion des réservations
 
----
+### Notions apprises
+- Relations entre les tables.
+- Utilisation des clés étrangères.
+- Vérification des dates de réservation.
+- Détection des conflits de réservation.
+- Modification du statut d'une réservation.
+- Vérification de la disponibilité lors
+  de la réactivation d'une réservation.
 
-## Séance 2 - Connexion à MySQL et gestion des chambres
+## 6. Organisation du backend
 
-### Objectif
-Connecter l'application backend à MySQL et apprendre à manipuler les données d'une table depuis Express.
+### Notions apprises
+- Séparation des routes et des contrôleurs.
+- Organisation des fichiers du backend.
+- Utilisation de dotenv.
+- Configuration des variables d'environnement.
+- Gestion des versions avec Git.
 
-### Travail réalisé
-- Configuration de la connexion à MySQL dans `db.js`.
-- Mise en place de la récupération des chambres depuis MySQL avec GET.
-- Création d'une route POST pour ajouter une chambre.
-- Création d'une route PUT pour modifier une chambre.
-- Création d'une route DELETE pour supprimer une chambre.
-- Nettoyage et organisation du fichier `app.js`.
-
-### Notions étudiées
-- Connexion entre Node.js et MySQL.
-- Requêtes SQL exécutées depuis le backend.
-- Opérations CRUD :
-  - Create : création de données.
-  - Read : lecture de données.
-  - Update : modification de données.
-  - Delete : suppression de données.
-- Utilisation des méthodes HTTP GET, POST, PUT et DELETE.
-
-### Résultat
-Les opérations de gestion des chambres ont été réalisées et validées au fil des exercices.
-
----
-
-## Séance 3 - Création et compréhension des relations entre les tables
-
-### Objectif
-Comprendre comment relier plusieurs tables dans une base de données relationnelle.
-
-### Travail réalisé
-- Création de la table `reservations`.
-- Mise en place d'une clé étrangère reliant les réservations aux chambres.
-- Étude du fonctionnement des relations entre les tables.
-- Compréhension de la jointure SQL `INNER JOIN`.
-- Création d'une route GET permettant d'afficher les réservations avec les informations des chambres associées.
+## 7. Les middlewares
 
 ### Notions étudiées
-- Clé primaire.
-- Clé étrangère.
-- Relation entre tables.
-- Jointure SQL avec `INNER JOIN`.
-- Récupération de données provenant de plusieurs tables.
+- Comprendre le rôle d'un middleware.
+- Comprendre les paramètres req, res et next.
+- Créer un middleware logger.
+- Journaliser les requêtes HTTP.
 
-### Résultat
-L'API permet de récupérer les réservations en associant les informations des chambres correspondantes.
+## Difficultés rencontrées
 
----
+- Comprendre les relations entre les tables.
+- Distinguer l'identifiant et le numéro
+  d'une chambre.
+- Gérer les conflits de réservation.
+- Vérifier les dates de manière cohérente.
+- Organiser progressivement le code.
 
-## Séance 4 - Gestion complète des réservations
+## Prochaines notions à étudier
 
-### Objectif
-Mettre en place les opérations de gestion des réservations et introduire des contrôles métier.
-
-### Travail réalisé
-- Création de la route POST pour ajouter une réservation.
-- Création de la route PUT pour modifier une réservation.
-- Création de la route DELETE pour supprimer une réservation.
-- Vérification de la cohérence des dates d'arrivée et de départ.
-- Vérification de l'existence de la chambre concernée.
-- Contrôle des chevauchements entre les périodes de réservation.
-- Vérification de la disponibilité avant l'enregistrement ou la modification d'une réservation.
-
-### Notions étudiées
-- Validation des données reçues par le serveur.
-- Requêtes SQL paramétrées.
-- Vérification des conflits de réservation.
-- Gestion des réponses HTTP et des codes de statut.
-- Utilisation des résultats des requêtes SQL, notamment `insertId` et `affectedRows`.
-
-### Résultat
-Les principales opérations CRUD des réservations ont été mises en place, avec des contrôles destinés à éviter les réservations incompatibles.
-
----
-
-## Séance 5 - Versionnement et publication sur GitHub
-
-### Objectif
-Apprendre à versionner le projet et à le publier sur une plateforme distante.
-
-### Travail réalisé
-- Création du dépôt GitHub `mini-reserv`.
-- Configuration du fichier `.gitignore`.
-- Organisation du dépôt Git.
-- Configuration du dépôt distant avec `git remote`.
-- Création du premier commit.
-- Publication du projet sur GitHub avec `git push`.
-
-### Difficulté rencontrée
-Une difficulté liée à la présence d'un dépôt Git imbriqué dans le dossier `backend` a empêché l'ajout normal des fichiers au dépôt principal.
-
-### Résolution
-Le dépôt Git imbriqué a été retiré afin de permettre au dépôt principal de gérer l'ensemble du projet.
-
-### Résultat
-Le dépôt Mini Reserv a été publié sur GitHub et le premier commit a été envoyé avec succès.
-
----
-
-## Suite du projet
-
-Les prochaines évolutions et les nouvelles notions étudiées seront ajoutées progressivement à ce journal.
-
+- Approfondissement des middlewares.
+- Gestion centralisée des erreurs.
+- Amélioration de la documentation API.
