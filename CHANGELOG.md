@@ -12,7 +12,6 @@ documentées dans ce fichier.
 - Création des routes de gestion des chambres.
 - Création des routes de gestion des réservations.
 - Implémentation des opérations CRUD.
-- Consultation des ressources par identifiant.
 - Modification du statut des réservations avec PATCH.
 - Validation des données des chambres.
 - Validation des dates de réservation.
@@ -22,6 +21,11 @@ documentées dans ce fichier.
   associées à des réservations.
 - Tests des endpoints avec Postman.
 - Création de la documentation du projet.
+- Création du middleware logger.
+- Création du middleware de maintenance.
+- Création du middleware de gestion des erreurs.
+- Gestion des routes inexistantes avec le statut 404.
+- Gestion centralisée des erreurs HTTP.
 
 ### Modifié
 
@@ -29,6 +33,8 @@ documentées dans ce fichier.
 - Réorganisation de la structure du backend.
 - Configuration de la connexion MySQL avec dotenv.
 - Exclusion du fichier .env du dépôt Git.
+- Intégration des middlewares dans app.js.
+- Amélioration de la gestion des erreurs internes.
 
 ### Corrigé
 
@@ -38,3 +44,5 @@ documentées dans ce fichier.
 - Vérification de la disponibilité lors de la
   réactivation d'une réservation annulée.
 - Gestion des erreurs HTTP.
+- Masquage des détails techniques des erreurs internes
+  dans les réponses HTTP 500.

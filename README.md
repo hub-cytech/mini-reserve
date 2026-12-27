@@ -32,7 +32,6 @@ Le projet permet de mettre en pratique les notions fondamentales du développeme
 ### Gestion des chambres
 
 - Afficher les chambres.
-- Consulter une chambre par son identifiant.
 - Ajouter une chambre.
 - Modifier une chambre.
 - Supprimer une chambre.
@@ -43,7 +42,6 @@ Le projet permet de mettre en pratique les notions fondamentales du développeme
 ### Gestion des réservations
 
 - Afficher les réservations.
-- Consulter une réservation par son identifiant.
 - Ajouter une réservation.
 - Modifier une réservation.
 - Supprimer une réservation.
@@ -62,6 +60,11 @@ mini-reserv/
 │   ├── controllers/
 │   │   ├── chambresController.js
 │   │   └── reservationsController.js
+│   │
+│   ├── middlewares/
+│   │   ├── logger.js
+│   │   ├── maintenance.js
+│   │   └── errorHandler.js
 │   │
 │   ├── routes/
 │   │   ├── chambres.js
@@ -90,7 +93,6 @@ Le fichier `.env` est exclu du dépôt Git afin de protéger les informations de
 | Méthode | Endpoint | Description |
 |---------|----------|-------------|
 | GET | /api/chambres | Afficher les chambres |
-| GET | /api/chambres/:id | Consulter une chambre |
 | POST | /api/chambres | Ajouter une chambre |
 | PUT | /api/chambres/:id | Modifier une chambre |
 | DELETE | /api/chambres/:id | Supprimer une chambre |
@@ -100,11 +102,34 @@ Le fichier `.env` est exclu du dépôt Git afin de protéger les informations de
 | Méthode | Endpoint | Description |
 |---------|----------|-------------|
 | GET | /api/reservations | Afficher les réservations |
-| GET | /api/reservations/:id | Consulter une réservation |
 | POST | /api/reservations | Ajouter une réservation |
 | PUT | /api/reservations/:id | Modifier une réservation |
 | PATCH | /api/reservations/:id/statut | Modifier le statut |
 | DELETE | /api/reservations/:id | Supprimer une réservation |
+
+## Middlewares
+
+Le backend utilise plusieurs middlewares pour gérer
+les requêtes HTTP et les erreurs.
+
+### Logger
+
+- Journalise la méthode et l'URL de chaque requête.
+- Transmet la requête au middleware suivant.
+
+### Maintenance
+
+- Permet de rendre temporairement un service indisponible.
+- Retourne un statut HTTP 503.
+- Son activation est facultative dans app.js.
+
+### Gestion centralisée des erreurs
+
+- Centralise le traitement des erreurs HTTP.
+- Gère les routes inexistantes avec un statut 404.
+- Retourne un statut 500 par défaut.
+- Masque les détails techniques des erreurs internes
+  dans les réponses envoyées au client.
 
 ## Installation et lancement
 
@@ -181,12 +206,17 @@ Projet pédagogique en cours de développement.
 - [x] Séparation des routes et des contrôleurs.
 - [x] Configuration avec les variables d'environnement.
 - [x] Tests avec Postman.
+- [x] Création du middleware logger.
+- [x] Création du middleware de maintenance.
+- [x] Gestion centralisée des erreurs.
+- [x] Gestion des routes inexistantes.
+- [x] Protection des détails des erreurs internes.
 
 ### Prochaines étapes
 
-- [ ] Approfondir les middlewares.
-- [ ] Centraliser la gestion des erreurs.
-- [ ] Améliorer la documentation de l'API.
+- [ ] Finaliser la documentation de l'API.
+- [ ] Préparer le développement du frontend.
+- [ ] Connecter le frontend à l'API.
 
 ## Démarche d'apprentissage
 

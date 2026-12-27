@@ -60,11 +60,37 @@ d'apprentissage du projet Mini Reserve.
 
 ## 7. Les middlewares
 
-### Notions étudiées
+### Notions apprises
 - Comprendre le rôle d'un middleware.
 - Comprendre les paramètres req, res et next.
 - Créer un middleware logger.
 - Journaliser les requêtes HTTP.
+- Créer un middleware de maintenance.
+- Comprendre le statut HTTP 503.
+- Activer et désactiver un middleware.
+
+## 8. Gestion centralisée des erreurs
+
+### Notions apprises
+- Comprendre le fonctionnement de next(error).
+- Créer un middleware de gestion des erreurs.
+- Comprendre l'ordre d'exécution des middlewares.
+- Gérer les routes inexistantes avec le statut 404.
+- Utiliser le statut 500 pour les erreurs internes.
+- Masquer les détails techniques dans les réponses
+  envoyées au client.
+- Journaliser les erreurs dans le terminal.
+
+### Difficultés rencontrées
+- Comprendre la différence entre un middleware
+  classique et un middleware de gestion des erreurs.
+- Positionner correctement les middlewares.
+- Distinguer les erreurs 4xx et 5xx.
+
+### Résultats obtenus
+- Gestion des routes inexistantes fonctionnelle.
+- Gestion centralisée des erreurs fonctionnelle.
+- Tests réalisés avec Postman.
 
 ## Difficultés rencontrées
 
@@ -77,6 +103,7 @@ d'apprentissage du projet Mini Reserve.
 
 ## Prochaines notions à étudier
 
-- Approfondissement des middlewares.
-- Gestion centralisée des erreurs.
-- Amélioration de la documentation API.
+- Finalisation de la documentation API.
+- Architecture du frontend.
+- Communication entre frontend et backend.
+- Consommation d'une API REST.
