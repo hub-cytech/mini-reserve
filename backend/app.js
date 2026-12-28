@@ -4,12 +4,16 @@ const reservationsRoutes = require('./routes/reservations');
 const logger = require('./middlewares/logger');
 const maintenance = require('./middlewares/maintenance');
 const errorHandler = require('./middlewares/errorHandler');
+const cors = require('cors');
 
 const app = express();
 const PORT = 3000;
 
 app.use(express.json());
 app.use(logger);
+app.use(cors({
+    origin: 'http://localhost:5173'
+}));
 
 app.use(chambresRoutes);
 

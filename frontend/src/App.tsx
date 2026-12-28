@@ -12,7 +12,6 @@ function AppRoutes() {
   return (
     <Routes>
       <Route path="/admin" element={<AdminLayout />}>
-
         <Route index element={<DashboardPage />} />
 
         <Route path="chambres" element={<RoomsPage />} />
@@ -22,7 +21,6 @@ function AppRoutes() {
         <Route path="clients" element={<ClientsPage />} />
 
         <Route path="profil" element={<ProfilePage />} />
-
       </Route>
     </Routes>
   )
