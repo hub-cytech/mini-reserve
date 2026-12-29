@@ -1,5 +1,6 @@
 const { query } = require('../utils/query');
 const { asyncHandler, httpError } = require('../utils/http');
+const { normalizeImageUrl } = require('../utils/images');
 
 const validateItem = (body) => {
     const { nom, description, prix, disponible, image_url } = body;
@@ -12,12 +13,17 @@ const validateItem = (body) => {
         throw httpError(400, 'Le prix doit être un nombre supérieur à zéro');
     }
 
+    const imageUrl = normalizeImageUrl(image_url);
+    if (imageUrl === undefined) {
+        throw httpError(400, 'URL image invalide');
+    }
+
     return {
         nom: nom.trim(),
         description: description || null,
         prix,
         disponible: disponible === undefined ? true : Boolean(disponible),
-        image_url: typeof image_url === 'string' && image_url.trim() !== '' ? image_url.trim() : null,
+        image_url: imageUrl,
     };
 };
 

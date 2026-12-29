@@ -46,3 +46,22 @@ documentées dans ce fichier.
 - Gestion des erreurs HTTP.
 - Masquage des détails techniques des erreurs internes
   dans les réponses HTTP 500.
+
+### Sécurité
+
+- Remplacement de la connexion MySQL unique par un pool
+  et utilisation de transactions sur connexions dédiées.
+- Verrous MySQL pour empêcher les chevauchements de
+  réservations sous concurrence.
+- Sessions avec cookie `HttpOnly`, version de session et
+  révocation à la déconnexion.
+- Suppression du jeton du `localStorage` et du JSON de
+  connexion ou d’inscription.
+- Limitation des tentatives de connexion et d’inscription.
+- Simulation de paiement distinguée des paiements réels,
+  avec unicité par réservation et contrôle du statut.
+- Validation des signatures des images et restriction des
+  URLs d’images aux ressources locales.
+- Messages d’erreur SQL génériques et logs sans query string.
+- Ajout des migrations `003_payments_security.sql` et
+  `004_auth_security.sql`.

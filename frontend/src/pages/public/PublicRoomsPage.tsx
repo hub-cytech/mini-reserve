@@ -48,7 +48,7 @@ function PublicRoomsPage() {
                 <h2 className="mt-5 text-xl font-semibold text-slate-900">Chambre {chambre.numero}</h2>
                 <p className="mt-2 text-sm leading-6 text-slate-500">Un espace pensé pour passer une nuit agréable.</p>
                 <p className="mt-5 text-xl font-bold text-blue-600">{Number(chambre.prix).toLocaleString('fr-FR')} <span className="text-sm font-medium text-slate-400">FCFA / nuit</span></p>
-                <Link to="/connexion" className="mt-6 inline-flex h-11 w-full items-center justify-center rounded-xl bg-slate-900 text-sm font-semibold text-white transition-colors hover:bg-blue-600">Réserver cette chambre</Link>
+                <Link to="/connexion" className="mt-6 inline-flex h-11 w-full items-center justify-center rounded-xl bg-blue-600 text-sm font-semibold text-white shadow-lg shadow-blue-600/20 backdrop-blur-sm transition-all hover:bg-[#007aff] hover:shadow-blue-600/30">Réserver cette chambre</Link>
               </article>
             ))}
           </div>

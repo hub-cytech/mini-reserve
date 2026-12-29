@@ -22,7 +22,7 @@ function HomePage() {
   ]
 
   return (
-    <main className="min-h-screen overflow-hidden">
+    <main className="min-h-screen">
       <nav className="glass-header sticky top-0 z-40">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6">
           <Link to="/" className="flex items-center gap-3">
@@ -55,7 +55,7 @@ function HomePage() {
               <Link to="/chambres" className="inline-flex h-12 items-center gap-2 rounded-xl bg-white px-5 text-sm font-semibold text-slate-900 shadow-xl transition-transform hover:-translate-y-0.5">
                 Découvrir les chambres <ArrowRight size={17} />
               </Link>
-              <Link to="/inscription" className="inline-flex h-12 items-center rounded-xl border border-white/25 px-5 text-sm font-semibold text-white transition-colors hover:bg-white/10">
+              <Link to="/inscription" className="inline-flex h-12 items-center rounded-xl border border-white/25 bg-white/10 px-5 text-sm font-semibold text-white shadow-lg shadow-slate-950/10 backdrop-blur-md transition-all hover:border-[#007aff] hover:bg-[#007aff] hover:shadow-blue-500/20">
                 Créer un compte
               </Link>
             </div>

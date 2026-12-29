@@ -67,8 +67,12 @@ function ClientReservationsPage() {
               <div className="mt-5 rounded-2xl bg-slate-50 p-4"><p className="text-sm font-medium text-slate-700">{formatDate(reservation.date_arrivee)} <span className="mx-2 text-slate-400">→</span> {formatDate(reservation.date_depart)}</p></div>
               <div className="mt-5 flex flex-wrap gap-2">
                 {reservation.statut === 'confirmee' && <button onClick={() => handleStatus(reservation.id)} className="inline-flex h-10 items-center gap-2 rounded-xl bg-red-50 px-4 text-sm font-semibold text-red-600 transition-colors hover:bg-red-100"><Ban size={16} />Annuler</button>}
-                <button onClick={() => handlePayment(reservation.id, 'paye')} className="inline-flex h-10 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-blue-700"><CreditCard size={16} />Simuler un paiement</button>
-                <button onClick={() => handlePayment(reservation.id, 'refuse')} className="inline-flex h-10 items-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200"><XCircle size={16} />Simuler un refus</button>
+                {reservation.statut === 'confirmee' && (
+                  <>
+                    <button onClick={() => handlePayment(reservation.id, 'paye')} className="inline-flex h-10 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-blue-700"><CreditCard size={16} />Simuler un paiement</button>
+                    <button onClick={() => handlePayment(reservation.id, 'refuse')} className="inline-flex h-10 items-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200"><XCircle size={16} />Simuler un refus</button>
+                  </>
+                )}
               </div>
             </article>
           ))}

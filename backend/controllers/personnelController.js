@@ -13,15 +13,23 @@ const validatePersonnel = (body) => {
         throw httpError(400, 'Le nom et la fonction sont obligatoires');
     }
 
+    if (email !== undefined && email !== null && typeof email !== 'string') {
+        throw httpError(400, 'Email invalide');
+    }
+
     if (email && !/^\S+@\S+\.\S+$/.test(email)) {
         throw httpError(400, 'Email invalide');
+    }
+
+    if (actif !== undefined && typeof actif !== 'boolean') {
+        throw httpError(400, 'Le statut actif doit être un booléen');
     }
 
     return {
         nom: nom.trim(),
         fonction: fonction.trim(),
         email: email || null,
-        actif: actif === undefined ? true : Boolean(actif),
+        actif: actif === undefined ? true : actif,
     };
 };
 

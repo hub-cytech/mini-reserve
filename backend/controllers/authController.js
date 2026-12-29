@@ -1,7 +1,12 @@
-const { query } = require('../utils/query');
+const { query, withTransaction } = require('../utils/query');
 const { hashPassword, verifyPassword } = require('../utils/password');
-const { createToken } = require('../utils/token');
+const { createToken, verifyToken } = require('../utils/token');
+const { setAuthCookie, clearAuthCookie, readRequestToken } = require('../utils/cookies');
 const { asyncHandler, httpError } = require('../utils/http');
+const crypto = require('crypto');
+
+const dummySalt = '0123456789abcdef0123456789abcdef';
+const dummyPasswordHash = `${dummySalt}:${crypto.scryptSync('dummy-password', dummySalt, 64).toString('hex')}`;
 
 const publicUser = (user) => ({
     id: user.id,
@@ -11,7 +16,7 @@ const publicUser = (user) => ({
 });
 
 const register = asyncHandler(async (req, res) => {
-    const { nom, email, password } = req.body;
+    const { nom, email, password } = req.body || {};
 
     if (
         typeof nom !== 'string' ||
@@ -28,8 +33,8 @@ const register = asyncHandler(async (req, res) => {
         throw httpError(400, 'Email invalide');
     }
 
-    if (password.length < 8) {
-        throw httpError(400, 'Le mot de passe doit contenir au moins 8 caractères');
+    if (password.length < 8 || password.length > 128) {
+        throw httpError(400, 'Le mot de passe doit contenir entre 8 et 128 caractères');
     }
 
     const existingUsers = await query(
@@ -43,33 +48,30 @@ const register = asyncHandler(async (req, res) => {
 
     const passwordHash = await hashPassword(password);
 
-    await query('START TRANSACTION');
-
     try {
-        const result = await query(
-            'INSERT INTO users (nom, email, password_hash, role) VALUES (?, ?, ?, ?)',
-            [nom.trim(), normalizedEmail, passwordHash, 'client'],
-        );
-        const userId = result.insertId;
+        const user = await withTransaction(async (txQuery) => {
+            const result = await txQuery(
+                'INSERT INTO users (nom, email, password_hash, role) VALUES (?, ?, ?, ?)',
+                [nom.trim(), normalizedEmail, passwordHash, 'client'],
+            );
+            const userId = result.insertId;
 
-        await query('INSERT INTO clients (user_id) VALUES (?)', [userId]);
-        await query('COMMIT');
+            await txQuery('INSERT INTO clients (user_id) VALUES (?)', [userId]);
 
-        const user = {
-            id: userId,
-            nom: nom.trim(),
-            email: normalizedEmail,
-            role: 'client',
-        };
+            return {
+                id: userId,
+                nom: nom.trim(),
+                email: normalizedEmail,
+                role: 'client',
+            };
+        });
 
+        setAuthCookie(res, createToken(user.id, 0));
         res.status(201).json({
             message: 'Compte créé avec succès',
-            token: createToken(userId),
-            user,
+            user: publicUser(user),
         });
     } catch (error) {
-        await query('ROLLBACK');
-
         if (error.code === 'ER_DUP_ENTRY') {
             throw httpError(409, 'Cet email est déjà utilisé');
         }
@@ -79,10 +81,14 @@ const register = asyncHandler(async (req, res) => {
 });
 
 const login = asyncHandler(async (req, res) => {
-    const { email, password } = req.body;
+    const { email, password } = req.body || {};
 
     if (typeof email !== 'string' || typeof password !== 'string') {
         throw httpError(400, 'Email et mot de passe sont obligatoires');
+    }
+
+    if (password.length > 128) {
+        throw httpError(401, 'Email ou mot de passe incorrect');
     }
 
     const users = await query('SELECT * FROM users WHERE email = ?', [
@@ -90,6 +96,7 @@ const login = asyncHandler(async (req, res) => {
     ]);
 
     if (users.length === 0) {
+        await verifyPassword(password, dummyPasswordHash);
         throw httpError(401, 'Email ou mot de passe incorrect');
     }
 
@@ -104,23 +111,41 @@ const login = asyncHandler(async (req, res) => {
 
     const user = publicUser(users[0]);
 
+    setAuthCookie(res, createToken(user.id, users[0].token_version));
     res.status(200).json({
         message: 'Connexion réussie',
-        token: createToken(user.id),
         user,
     });
 });
 
-const logout = (req, res) => {
+const logout = asyncHandler(async (req, res) => {
+    const token = readRequestToken(req);
+    const payload = token ? verifyToken(token) : null;
+
+    if (payload) {
+        const users = await query(
+            'SELECT token_version FROM users WHERE id = ?',
+            [payload.userId],
+        );
+
+        if (users.length > 0 && users[0].token_version === payload.tokenVersion) {
+            await query(
+                'UPDATE users SET token_version = token_version + 1 WHERE id = ?',
+                [payload.userId],
+            );
+        }
+    }
+
+    clearAuthCookie(res);
     res.status(200).json({ message: 'Déconnexion réussie' });
-};
+});
 
 const me = (req, res) => {
     res.status(200).json({ user: publicUser(req.user) });
 };
 
 const updateProfile = asyncHandler(async (req, res) => {
-    const { nom, email } = req.body;
+    const { nom, email } = req.body || {};
 
     if (
         typeof nom !== 'string' ||
@@ -149,11 +174,11 @@ const updateProfile = asyncHandler(async (req, res) => {
 
     res.status(200).json({
         message: 'Profil modifié avec succès',
-        user: {
+        user: publicUser({
             ...req.user,
             nom: nom.trim(),
             email: normalizedEmail,
-        },
+        }),
     });
 });
 

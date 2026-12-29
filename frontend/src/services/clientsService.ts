@@ -1,11 +1,9 @@
-import API_URL, { getAuthHeaders } from './api'
+import API_URL, { apiFetch } from './api'
 import { parseResponse } from './serviceUtils'
 import type { Client, ClientInput } from '../types/client'
 
 export const getClients = async (): Promise<Client[]> => {
-  const response = await fetch(`${API_URL}/clients`, {
-    headers: getAuthHeaders(),
-  })
+  const response = await apiFetch(`${API_URL}/clients`)
 
   return parseResponse<Client[]>(response)
 }
@@ -14,10 +12,9 @@ export const updateClient = async (
   id: number,
   client: ClientInput,
 ): Promise<{ message: string }> => {
-  const response = await fetch(`${API_URL}/clients/${id}`, {
+  const response = await apiFetch(`${API_URL}/clients/${id}`, {
     method: 'PUT',
     headers: {
-      ...getAuthHeaders(),
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(client),
@@ -29,9 +26,8 @@ export const updateClient = async (
 export const deleteClient = async (
   id: number,
 ): Promise<{ message: string }> => {
-  const response = await fetch(`${API_URL}/clients/${id}`, {
+  const response = await apiFetch(`${API_URL}/clients/${id}`, {
     method: 'DELETE',
-    headers: getAuthHeaders(),
   })
 
   return parseResponse<{ message: string }>(response)

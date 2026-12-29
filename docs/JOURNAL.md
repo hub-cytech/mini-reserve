@@ -107,3 +107,37 @@ d'apprentissage du projet Mini Reserve.
 - Architecture du frontend.
 - Communication entre frontend et backend.
 - Consommation d'une API REST.
+
+## 9. Audit et correction de la sécurité
+
+### Notions apprises
+- Différence entre une connexion MySQL unique et un pool.
+- Utilité des transactions et des verrous `FOR UPDATE`.
+- Protection d’une session avec un cookie `HttpOnly`.
+- Révocation d’une session et version de jeton.
+- Différence entre paiement réel et paiement simulé.
+- Limitation des tentatives de connexion.
+
+### Difficultés rencontrées
+- Éviter les chevauchements lorsque deux requêtes arrivent
+  simultanément.
+- Empêcher les paiements multiples sans bloquer la simulation
+  pédagogique.
+- Migrer l’authentification sans exposer de secret ni casser
+  l’historique Git.
+
+### Résultats obtenus
+- Tests de concurrence : une réservation acceptée et l’autre
+  refusée.
+- Simulation de paiement unique et refus après annulation.
+- Cookie de session valide, puis ancien cookie invalidé après
+  déconnexion.
+- Migrations `003_payments_security.sql` et
+  `004_auth_security.sql` appliquées localement.
+
+### Limites restantes
+- Un workflow de vérification email reste à implémenter pour
+  supprimer complètement l’énumération des emails à
+  l’inscription.
+- Un décodage complet des images avec une bibliothèque dédiée
+  resterait un durcissement complémentaire.

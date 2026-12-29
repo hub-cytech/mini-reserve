@@ -94,6 +94,10 @@ mini-reserv/
 
 Le fichier `.env` est exclu du dépôt Git afin de protéger les informations de connexion.
 
+La session utilise un cookie `HttpOnly` signé par le backend. Le jeton n'est pas
+stocké dans le `localStorage` du navigateur. `AUTH_SECRET` doit être configuré
+en production, et la déconnexion révoque la version de session de l'utilisateur.
+
 ## Endpoints de l'API
 
 ### Chambres
@@ -178,12 +182,13 @@ S'assurer que MySQL est opérationnel et que la base de données est créée.
 
 ### Initialiser les nouvelles tables
 
-Exécuter une seule fois le script `backend/schema.sql` dans MySQL. Il crée les tables `users`, `clients`, `personnel`, `restaurant_items` et `payments`, puis ajoute `reservations.user_id`.
+Pour une nouvelle base, exécuter une seule fois `backend/schema.sql`. Le script
+crée toutes les tables dans le bon ordre, avec les clés étrangères et les
+contraintes de dates, de session et de paiement.
 
-Pour une installation neuve uniquement, exécuter ensuite une seule fois
-`backend/migrations/002_images.sql` pour ajouter les colonnes `image_url` aux
-chambres et aux plats. Ne pas relancer cette migration sur une base qui l'a
-déjà reçue.
+Pour une base existante créée avant ces migrations, appliquer dans l'ordre :
+`002_images.sql`, `003_payments_security.sql` et `004_auth_security.sql`.
+Ne jamais relancer une migration déjà appliquée sur la base actuelle.
 
 Créer ensuite le premier administrateur depuis le dossier `backend` :
 
@@ -219,6 +224,11 @@ Les tests portent notamment sur :
 - La disponibilité des chambres.
 - Les conflits de réservation.
 - Les changements de statut.
+
+## Déploiement
+
+La checklist de mise en production est disponible dans
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Statut du projet
 

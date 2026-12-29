@@ -1,4 +1,4 @@
-const { query } = require('../utils/query');
+const { query, withTransaction } = require('../utils/query');
 const { asyncHandler, httpError } = require('../utils/http');
 
 function dateValide(date) {
@@ -57,8 +57,20 @@ const validateReservation = (body, user) => {
     };
 };
 
-const findReservation = async (id) => {
-    const reservations = await query('SELECT * FROM reservations WHERE id = ?', [id]);
+const findReservation = async (id, dbQuery = query, forUpdate = false, userId = null) => {
+    let sql = 'SELECT * FROM reservations WHERE id = ?';
+    const params = [id];
+
+    if (userId !== null) {
+        sql += ' AND user_id = ?';
+        params.push(userId);
+    }
+
+    if (forUpdate) {
+        sql += ' FOR UPDATE';
+    }
+
+    const reservations = await dbQuery(sql, params);
 
     if (reservations.length === 0) {
         throw httpError(404, 'Réservation introuvable');
@@ -67,15 +79,24 @@ const findReservation = async (id) => {
     return reservations[0];
 };
 
-const ensureChambre = async (chambreId) => {
-    const chambres = await query('SELECT id FROM chambres WHERE id = ?', [chambreId]);
+const lockChambres = async (dbQuery, chambreIds) => {
+    const ids = [...new Set(chambreIds)].sort((a, b) => a - b);
 
-    if (chambres.length === 0) {
+    if (ids.length === 0) return;
+
+    const placeholders = ids.map(() => '?').join(', ');
+    const chambres = await dbQuery(
+        `SELECT id FROM chambres WHERE id IN (${placeholders}) ORDER BY id FOR UPDATE`,
+        ids,
+    );
+
+    if (chambres.length !== ids.length) {
         throw httpError(404, 'Chambre introuvable');
     }
 };
 
 const ensureAvailable = async (
+    dbQuery,
     chambreId,
     dateArrivee,
     dateDepart,
@@ -97,7 +118,7 @@ const ensureAvailable = async (
         params.push(excludeId);
     }
 
-    const reservations = await query(sql, params);
+    const reservations = await dbQuery(sql, params);
 
     if (reservations.length > 0) {
         throw httpError(409, message);
@@ -129,26 +150,29 @@ const getReservations = asyncHandler(async (req, res) => {
 const createReservation = asyncHandler(async (req, res) => {
     const reservation = validateReservation(req.body || {}, req.user);
 
-    await ensureChambre(reservation.chambre_id);
-    await ensureAvailable(
-        reservation.chambre_id,
-        reservation.date_arrivee,
-        reservation.date_depart,
-    );
-
-    const result = await query(
-        `INSERT INTO reservations
-        (nom_client, date_arrivee, date_depart, statut, chambre_id, user_id)
-        VALUES (?, ?, ?, ?, ?, ?)`,
-        [
-            reservation.nom_client,
+    const result = await withTransaction(async (txQuery) => {
+        await lockChambres(txQuery, [reservation.chambre_id]);
+        await ensureAvailable(
+            txQuery,
+            reservation.chambre_id,
             reservation.date_arrivee,
             reservation.date_depart,
-            'confirmee',
-            reservation.chambre_id,
-            reservation.user_id,
-        ],
-    );
+        );
+
+        return txQuery(
+            `INSERT INTO reservations
+            (nom_client, date_arrivee, date_depart, statut, chambre_id, user_id)
+            VALUES (?, ?, ?, ?, ?, ?)`,
+            [
+                reservation.nom_client,
+                reservation.date_arrivee,
+                reservation.date_depart,
+                'confirmee',
+                reservation.chambre_id,
+                reservation.user_id,
+            ],
+        );
+    });
 
     res.status(201).json({
         message: 'Réservation ajoutée avec succès',
@@ -161,34 +185,37 @@ const updateReservation = asyncHandler(async (req, res) => {
         throw httpError(403, 'Seul un administrateur peut modifier une réservation');
     }
 
-    const reservation = await findReservation(req.params.id);
-
-    if (reservation.statut === 'annulee') {
-        throw httpError(409, 'Impossible de modifier une réservation annulée');
-    }
-
     const data = validateReservation(req.body || {}, req.user);
 
-    await ensureChambre(data.chambre_id);
-    await ensureAvailable(
-        data.chambre_id,
-        data.date_arrivee,
-        data.date_depart,
-        Number(req.params.id),
-    );
+    await withTransaction(async (txQuery) => {
+        const reservation = await findReservation(req.params.id, txQuery, true);
 
-    await query(
-        `UPDATE reservations
-        SET nom_client = ?, date_arrivee = ?, date_depart = ?, chambre_id = ?
-        WHERE id = ?`,
-        [
-            data.nom_client,
+        if (reservation.statut === 'annulee') {
+            throw httpError(409, 'Impossible de modifier une réservation annulée');
+        }
+
+        await lockChambres(txQuery, [reservation.chambre_id, data.chambre_id]);
+        await ensureAvailable(
+            txQuery,
+            data.chambre_id,
             data.date_arrivee,
             data.date_depart,
-            data.chambre_id,
-            req.params.id,
-        ],
-    );
+            Number(req.params.id),
+        );
+
+        await txQuery(
+            `UPDATE reservations
+            SET nom_client = ?, date_arrivee = ?, date_depart = ?, chambre_id = ?
+            WHERE id = ?`,
+            [
+                data.nom_client,
+                data.date_arrivee,
+                data.date_depart,
+                data.chambre_id,
+                req.params.id,
+            ],
+        );
+    });
 
     res.status(200).json({ message: 'Réservation modifiée avec succès' });
 });
@@ -200,32 +227,36 @@ const updateReservationStatus = asyncHandler(async (req, res) => {
         throw httpError(400, 'Statut invalide. Utilisez confirmee ou annulee');
     }
 
-    const reservation = await findReservation(req.params.id);
+    await withTransaction(async (txQuery) => {
+        const isClient = req.user.role === 'client';
+        const reservation = await findReservation(
+            req.params.id,
+            txQuery,
+            true,
+            isClient ? req.user.id : null,
+        );
 
-    if (req.user.role === 'client') {
-        if (reservation.user_id !== req.user.id) {
-            throw httpError(403, 'Tu ne peux pas modifier cette réservation');
-        }
-
-        if (statut !== 'annulee') {
+        if (isClient && statut !== 'annulee') {
             throw httpError(403, 'Un client ne peut qu’annuler sa réservation');
         }
-    }
 
-    if (statut === 'confirmee' && reservation.statut === 'annulee') {
-        await ensureAvailable(
-            reservation.chambre_id,
-            reservation.date_arrivee,
-            reservation.date_depart,
-            Number(req.params.id),
-            'Impossible de réactiver : chambre déjà réservée sur cette période',
-        );
-    }
+        if (statut === 'confirmee' && reservation.statut === 'annulee') {
+            await lockChambres(txQuery, [reservation.chambre_id]);
+            await ensureAvailable(
+                txQuery,
+                reservation.chambre_id,
+                reservation.date_arrivee,
+                reservation.date_depart,
+                Number(req.params.id),
+                'Impossible de réactiver : chambre déjà réservée sur cette période',
+            );
+        }
 
-    await query('UPDATE reservations SET statut = ? WHERE id = ?', [
-        statut,
-        req.params.id,
-    ]);
+        await txQuery('UPDATE reservations SET statut = ? WHERE id = ?', [
+            statut,
+            req.params.id,
+        ]);
+    });
 
     res.status(200).json({
         message:

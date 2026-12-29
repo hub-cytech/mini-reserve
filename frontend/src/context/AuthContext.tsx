@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import { TOKEN_KEY } from '../services/api'
 import {
   clearAuth,
   getMe,
@@ -18,11 +17,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const loadUser = async () => {
-      if (!localStorage.getItem(TOKEN_KEY)) {
-        setLoading(false)
-        return
-      }
-
       try {
         const currentUser = await getMe()
         setUser(currentUser)
@@ -35,6 +29,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     loadUser()
+  }, [])
+
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      clearAuth()
+      setUser(null)
+    }
+
+    window.addEventListener('auth:unauthorized', handleUnauthorized)
+    return () => window.removeEventListener('auth:unauthorized', handleUnauthorized)
   }, [])
 
   const login = async (email: string, password: string) => {

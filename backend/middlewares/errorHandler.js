@@ -1,15 +1,12 @@
 function errorHandler(err, req, res, next) {
-
-    console.error(err.stack);
-
     const statusCode = err.statusCode || 500;
+    console.error(`[error] ${req.method} ${req.path} -> ${statusCode}`);
 
     res.status(statusCode).json({
         message: statusCode >= 500
-            ? "Une erreur interne est survenue."
-            : err.message
+            ? 'Une erreur interne est survenue.'
+            : err.message,
     });
-
 }
 
 module.exports = errorHandler;

@@ -1,11 +1,11 @@
-const { query } = require('../utils/query');
+const { query, withTransaction } = require('../utils/query');
 const { asyncHandler, httpError } = require('../utils/http');
 
 const getPayments = asyncHandler(async (req, res) => {
     const isClient = req.user.role === 'client';
     const payments = await query(
         `SELECT payments.id, payments.reservation_id, payments.montant,
-                payments.statut, payments.created_at
+                payments.statut, payments.est_simulation, payments.created_at
          FROM payments
          INNER JOIN reservations ON reservations.id = payments.reservation_id
          ${isClient ? 'WHERE reservations.user_id = ?' : ''}
@@ -23,46 +23,69 @@ const simulatePayment = asyncHandler(async (req, res) => {
         throw httpError(400, 'Réservation et simulation de paiement invalides');
     }
 
-    const reservations = await query(
-        `SELECT reservations.id, reservations.user_id, chambres.prix,
-                DATEDIFF(reservations.date_depart, reservations.date_arrivee) AS nuits
-         FROM reservations
-         INNER JOIN chambres ON chambres.id = reservations.chambre_id
-         WHERE reservations.id = ?`,
-        [reservation_id],
-    );
+    const isClient = req.user.role === 'client';
+    const payment = await withTransaction(async (txQuery) => {
+        let sql = `
+            SELECT reservations.id, reservations.user_id, reservations.statut, chambres.prix,
+                   DATEDIFF(reservations.date_depart, reservations.date_arrivee) AS nuits
+            FROM reservations
+            INNER JOIN chambres ON chambres.id = reservations.chambre_id
+            WHERE reservations.id = ?
+        `;
+        const params = [reservation_id];
 
-    if (reservations.length === 0) {
-        throw httpError(404, 'Réservation introuvable');
-    }
+        if (isClient) {
+            sql += ' AND reservations.user_id = ?';
+            params.push(req.user.id);
+        }
 
-    const reservation = reservations[0];
+        sql += ' FOR UPDATE';
+        const reservations = await txQuery(sql, params);
 
-    if (req.user.role === 'client' && reservation.user_id !== req.user.id) {
-        throw httpError(403, 'Tu ne peux pas payer cette réservation');
-    }
+        if (reservations.length === 0) {
+            throw httpError(404, 'Réservation introuvable');
+        }
 
-    if (reservation.nuits <= 0) {
-        throw httpError(400, 'La période de réservation est invalide');
-    }
+        const reservation = reservations[0];
 
-    const montant = Number(reservation.prix) * reservation.nuits;
-    const result = await query(
-        'INSERT INTO payments (reservation_id, montant, statut) VALUES (?, ?, ?)',
-        [reservation_id, montant, simulation],
-    );
+        if (reservation.statut !== 'confirmee') {
+            throw httpError(409, 'Seule une réservation confirmée peut être payée');
+        }
 
-    res.status(201).json({
-        message:
-            simulation === 'paye'
-                ? 'Simulation de paiement acceptée'
-                : 'Simulation de paiement refusée',
-        payment: {
+        if (reservation.nuits <= 0) {
+            throw httpError(400, 'La période de réservation est invalide');
+        }
+
+        const existingPayments = await txQuery(
+            'SELECT id FROM payments WHERE reservation_id = ? FOR UPDATE',
+            [reservation_id],
+        );
+
+        if (existingPayments.length > 0) {
+            throw httpError(409, 'Une simulation ou un paiement existe déjà pour cette réservation');
+        }
+
+        const montant = Number(reservation.prix) * reservation.nuits;
+        const result = await txQuery(
+            'INSERT INTO payments (reservation_id, montant, statut, est_simulation) VALUES (?, ?, ?, TRUE)',
+            [reservation_id, montant, simulation],
+        );
+
+        return {
             id: result.insertId,
             reservation_id,
             montant,
             statut: simulation,
-        },
+            est_simulation: true,
+        };
+    });
+
+    res.status(201).json({
+        message:
+            simulation === 'paye'
+                ? 'Simulation de paiement acceptée (aucun paiement réel)'
+                : 'Simulation de refus enregistrée (aucun paiement réel)',
+        payment,
     });
 });
 

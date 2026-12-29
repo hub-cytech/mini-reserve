@@ -53,7 +53,7 @@ function DashboardPage() {
     (reservation) => reservation.statut === 'annulee',
   ).length
   const revenue = payments
-    .filter((payment) => payment.statut === 'paye')
+    .filter((payment) => payment.statut === 'paye' && Boolean(payment.est_simulation))
     .reduce((total, payment) => total + Number(payment.montant), 0)
 
   const formatDate = (date: string) =>

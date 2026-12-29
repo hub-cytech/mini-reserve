@@ -1,9 +1,9 @@
-import API_URL, { getAuthHeaders } from './api'
+import API_URL, { apiFetch } from './api'
 import { parseResponse } from './serviceUtils'
 import type { RestaurantItem, RestaurantItemInput } from '../types/restaurant'
 
 export const getRestaurantItems = async (): Promise<RestaurantItem[]> => {
-  const response = await fetch(`${API_URL}/restaurant`)
+  const response = await apiFetch(`${API_URL}/restaurant`)
 
   return parseResponse<RestaurantItem[]>(response)
 }
@@ -11,10 +11,9 @@ export const getRestaurantItems = async (): Promise<RestaurantItem[]> => {
 export const createRestaurantItem = async (
   item: RestaurantItemInput,
 ): Promise<{ message: string; id: number }> => {
-  const response = await fetch(`${API_URL}/restaurant`, {
+  const response = await apiFetch(`${API_URL}/restaurant`, {
     method: 'POST',
     headers: {
-      ...getAuthHeaders(),
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(item),
@@ -27,10 +26,9 @@ export const updateRestaurantItem = async (
   id: number,
   item: RestaurantItemInput,
 ): Promise<{ message: string }> => {
-  const response = await fetch(`${API_URL}/restaurant/${id}`, {
+  const response = await apiFetch(`${API_URL}/restaurant/${id}`, {
     method: 'PUT',
     headers: {
-      ...getAuthHeaders(),
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(item),
@@ -42,9 +40,8 @@ export const updateRestaurantItem = async (
 export const deleteRestaurantItem = async (
   id: number,
 ): Promise<{ message: string }> => {
-  const response = await fetch(`${API_URL}/restaurant/${id}`, {
+  const response = await apiFetch(`${API_URL}/restaurant/${id}`, {
     method: 'DELETE',
-    headers: getAuthHeaders(),
   })
 
   return parseResponse<{ message: string }>(response)

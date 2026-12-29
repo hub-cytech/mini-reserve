@@ -15,7 +15,7 @@ function AdminLayout() {
           <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-4">
             <div>
               <p className="text-xs font-medium uppercase tracking-[0.16em] text-slate-400">Espace administration</p>
-              <p className="mt-1 text-sm font-normal text-slate-500">Gestion de l’hôtel</p>
+              <p className="mt-1 text-sm font-medium text-slate-700">Gestion de l’hôtel</p>
             </div>
             <div className="flex items-center gap-3">
               <span className="hidden items-center gap-2 rounded-full bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 sm:inline-flex">

@@ -1,4 +1,5 @@
 const db = require('../db');
+const { normalizeImageUrl } = require('../utils/images');
 
 // Consulter les chambres
 const getChambres = (req, res) => {
@@ -7,7 +8,7 @@ const getChambres = (req, res) => {
 
         if (error) {
             return res.status(500).json({
-                message: error.message
+                message: 'Une erreur interne est survenue.'
             });
         }
 
@@ -19,8 +20,11 @@ const getChambres = (req, res) => {
 // Ajouter une chambre
 const createChambre = (req, res) => {
 
-    const { numero, prix, image_url } = req.body;
-    const imageUrl = typeof image_url === 'string' && image_url.trim() !== '' ? image_url.trim() : null;
+    const { numero, prix, image_url } = req.body || {};
+    const imageUrl = normalizeImageUrl(image_url);
+    if (imageUrl === undefined) {
+        return res.status(400).json({ message: 'URL image invalide' });
+    }
 
     if (!numero || prix === undefined) {
         return res.status(400).json({
@@ -58,7 +62,7 @@ const createChambre = (req, res) => {
             }
 
             return res.status(500).json({
-                message: error.message
+                message: 'Une erreur interne est survenue.'
             });
         }
 
@@ -73,8 +77,11 @@ const createChambre = (req, res) => {
 const updateChambre = (req, res) => {
 
     const id = req.params.id;
-    const { numero, prix, image_url } = req.body;
-    const imageUrl = typeof image_url === 'string' && image_url.trim() !== '' ? image_url.trim() : null;
+    const { numero, prix, image_url } = req.body || {};
+    const imageUrl = normalizeImageUrl(image_url);
+    if (imageUrl === undefined) {
+        return res.status(400).json({ message: 'URL image invalide' });
+    }
 
     if (!numero || prix === undefined) {
         return res.status(400).json({
@@ -107,7 +114,7 @@ const updateChambre = (req, res) => {
             }
 
             return res.status(500).json({
-                message: error.message
+                message: 'Une erreur interne est survenue.'
             });
         }
 
@@ -140,7 +147,7 @@ const deleteChambre = (req, res) => {
 
         if (error) {
             return res.status(500).json({
-                message: error.message
+                message: 'Une erreur interne est survenue.'
             });
         }
 
@@ -156,7 +163,7 @@ const deleteChambre = (req, res) => {
 
             if (error) {
                 return res.status(500).json({
-                    message: error.message
+                    message: 'Une erreur interne est survenue.'
                 });
             }
 

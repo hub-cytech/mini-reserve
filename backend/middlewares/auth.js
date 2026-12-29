@@ -1,27 +1,29 @@
 const { query } = require('../utils/query');
 const { verifyToken } = require('../utils/token');
+const { readAuthCookie } = require('../utils/cookies');
 
 const authenticate = async (req, res, next) => {
     try {
         const authorization = req.headers.authorization || '';
-        const token = authorization.startsWith('Bearer ')
+        const bearerToken = authorization.startsWith('Bearer ')
             ? authorization.slice(7)
             : null;
-        const userId = token ? verifyToken(token) : null;
+        const token = bearerToken || readAuthCookie(req);
+        const payload = token ? verifyToken(token) : null;
 
-        if (!userId) {
+        if (!payload) {
             return res.status(401).json({
                 message: 'Authentification requise',
             });
         }
 
         const users = await query(
-            'SELECT id, nom, email, role FROM users WHERE id = ?',
-            [userId],
+            'SELECT id, nom, email, role, token_version FROM users WHERE id = ?',
+            [payload.userId],
         );
 
-        if (users.length === 0) {
-            return res.status(401).json({ message: 'Compte introuvable' });
+        if (users.length === 0 || users[0].token_version !== payload.tokenVersion) {
+            return res.status(401).json({ message: 'Session invalide ou expirée' });
         }
 
         req.user = users[0];

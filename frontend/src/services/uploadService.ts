@@ -1,4 +1,4 @@
-import API_URL, { getAuthHeaders } from './api'
+import API_URL, { apiFetch } from './api'
 import { parseResponse } from './serviceUtils'
 
 const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
@@ -12,10 +12,9 @@ export const uploadImage = async (file: File): Promise<{ url: string }> => {
     throw new Error('L’image ne doit pas dépasser 5 Mo')
   }
 
-  const response = await fetch(`${API_URL}/uploads`, {
+  const response = await apiFetch(`${API_URL}/uploads`, {
     method: 'POST',
     headers: {
-      ...getAuthHeaders(),
       'Content-Type': file.type,
     },
     body: file,

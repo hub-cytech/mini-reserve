@@ -1,11 +1,9 @@
-import API_URL, { getAuthHeaders } from './api'
+import API_URL, { apiFetch } from './api'
 import { parseResponse } from './serviceUtils'
 import type { Chambre } from '../types/chambre'
 
 export const getChambres = async (): Promise<Chambre[]> => {
-  const response = await fetch(`${API_URL}/chambres`, {
-    headers: getAuthHeaders(),
-  })
+  const response = await apiFetch(`${API_URL}/chambres`)
 
   return parseResponse<Chambre[]>(response)
 }
@@ -15,10 +13,9 @@ export const createChambre = async (
   prix: number,
   imageUrl?: string | null,
 ): Promise<{ message: string; id: number }> => {
-  const response = await fetch(`${API_URL}/chambres`, {
+  const response = await apiFetch(`${API_URL}/chambres`, {
     method: 'POST',
     headers: {
-      ...getAuthHeaders(),
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({ numero, prix, image_url: imageUrl ?? null }),
@@ -33,10 +30,9 @@ export const updateChambre = async (
   prix: number,
   imageUrl?: string | null,
 ): Promise<{ message: string }> => {
-  const response = await fetch(`${API_URL}/chambres/${id}`, {
+  const response = await apiFetch(`${API_URL}/chambres/${id}`, {
     method: 'PUT',
     headers: {
-      ...getAuthHeaders(),
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({ numero, prix, image_url: imageUrl ?? null }),
@@ -48,9 +44,8 @@ export const updateChambre = async (
 export const deleteChambre = async (
   id: number,
 ): Promise<{ message: string }> => {
-  const response = await fetch(`${API_URL}/chambres/${id}`, {
+  const response = await apiFetch(`${API_URL}/chambres/${id}`, {
     method: 'DELETE',
-    headers: getAuthHeaders(),
   })
 
   return parseResponse<{ message: string }>(response)

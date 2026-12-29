@@ -12,6 +12,10 @@ const createAdmin = async () => {
         );
     }
 
+    if (ADMIN_PASSWORD.length < 8 || ADMIN_PASSWORD.length > 128) {
+        throw new Error('ADMIN_PASSWORD doit contenir entre 8 et 128 caractères');
+    }
+
     const passwordHash = await hashPassword(ADMIN_PASSWORD);
     const result = await query(
         'INSERT INTO users (nom, email, password_hash, role) VALUES (?, ?, ?, ?)',

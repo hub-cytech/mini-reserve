@@ -1,4 +1,4 @@
-import { NavLink, useNavigate } from 'react-router'
+import { Link, NavLink, useNavigate } from 'react-router'
 import {
   LayoutDashboard,
   BedDouble,
@@ -39,7 +39,7 @@ function AdminSidebar() {
   return (
     <aside className="w-full shrink-0 border-b border-slate-200/80 bg-white/90 lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-72 lg:flex-col lg:border-b-0 lg:border-r">
       <div className="flex shrink-0 items-center justify-between p-5 lg:block">
-        <div className="flex items-center gap-3">
+        <Link to="/admin" aria-label="Tableau de bord" className="flex items-center gap-3">
           <div className="rounded-2xl bg-blue-600 p-2.5 text-white shadow-lg shadow-blue-600/20">
             <BedDouble size={22} />
           </div>
@@ -47,7 +47,7 @@ function AdminSidebar() {
             <p className="text-lg font-bold tracking-tight text-slate-950">RECLA</p>
             <p className="text-xs text-slate-400">Administration</p>
           </div>
-        </div>
+        </Link>
       </div>
 
       <div className="mx-5 mb-4 border-t border-slate-200/70" aria-hidden="true" />

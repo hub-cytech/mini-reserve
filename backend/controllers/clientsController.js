@@ -1,4 +1,4 @@
-const { query } = require('../utils/query');
+const { query, withTransaction } = require('../utils/query');
 const { asyncHandler, httpError } = require('../utils/http');
 
 const getClients = asyncHandler(async (req, res) => {
@@ -22,7 +22,7 @@ const getClients = asyncHandler(async (req, res) => {
 });
 
 const updateClient = asyncHandler(async (req, res) => {
-    const { nom, email, telephone, adresse } = req.body;
+    const { nom, email, telephone, adresse } = req.body || {};
 
     if (
         typeof nom !== 'string' ||
@@ -36,19 +36,33 @@ const updateClient = asyncHandler(async (req, res) => {
     const userId = Number(req.params.id);
     const normalizedEmail = email.trim().toLowerCase();
 
+    if (!Number.isInteger(userId) || userId <= 0) {
+        throw httpError(400, 'Identifiant client invalide');
+    }
+
     try {
-        await query('UPDATE users SET nom = ?, email = ? WHERE id = ? AND role = ?', [
-            nom.trim(),
-            normalizedEmail,
-            userId,
-            'client',
-        ]);
-        await query(
-            `INSERT INTO clients (user_id, telephone, adresse)
-            VALUES (?, ?, ?)
-            ON DUPLICATE KEY UPDATE telephone = ?, adresse = ?`,
-            [userId, telephone || null, adresse || null, telephone || null, adresse || null],
-        );
+        await withTransaction(async (txQuery) => {
+            const users = await txQuery(
+                'SELECT id, role FROM users WHERE id = ? FOR UPDATE',
+                [userId],
+            );
+
+            if (users.length === 0 || users[0].role !== 'client') {
+                throw httpError(404, 'Client introuvable');
+            }
+
+            await txQuery('UPDATE users SET nom = ?, email = ? WHERE id = ?', [
+                nom.trim(),
+                normalizedEmail,
+                userId,
+            ]);
+            await txQuery(
+                `INSERT INTO clients (user_id, telephone, adresse)
+                VALUES (?, ?, ?)
+                ON DUPLICATE KEY UPDATE telephone = ?, adresse = ?`,
+                [userId, telephone || null, adresse || null, telephone || null, adresse || null],
+            );
+        });
     } catch (error) {
         if (error.code === 'ER_DUP_ENTRY') {
             throw httpError(409, 'Cet email est déjà utilisé');
@@ -62,20 +76,39 @@ const updateClient = asyncHandler(async (req, res) => {
 
 const deleteClient = asyncHandler(async (req, res) => {
     const userId = Number(req.params.id);
-    const reservations = await query(
-        'SELECT id FROM reservations WHERE user_id = ?',
-        [userId],
-    );
 
-    if (reservations.length > 0) {
-        throw httpError(409, 'Impossible de supprimer un client qui possède des réservations');
+    if (!Number.isInteger(userId) || userId <= 0) {
+        throw httpError(400, 'Identifiant client invalide');
     }
 
-    const result = await query("DELETE FROM users WHERE id = ? AND role = 'client'", [userId]);
+    await withTransaction(async (txQuery) => {
+        const users = await txQuery(
+            'SELECT id, role FROM users WHERE id = ? FOR UPDATE',
+            [userId],
+        );
 
-    if (result.affectedRows === 0) {
-        throw httpError(404, 'Client introuvable');
-    }
+        if (users.length === 0 || users[0].role !== 'client') {
+            throw httpError(404, 'Client introuvable');
+        }
+
+        const reservations = await txQuery(
+            'SELECT id FROM reservations WHERE user_id = ? FOR UPDATE',
+            [userId],
+        );
+
+        if (reservations.length > 0) {
+            throw httpError(409, 'Impossible de supprimer un client qui possède des réservations');
+        }
+
+        const result = await txQuery(
+            "DELETE FROM users WHERE id = ? AND role = 'client'",
+            [userId],
+        );
+
+        if (result.affectedRows === 0) {
+            throw httpError(404, 'Client introuvable');
+        }
+    });
 
     res.status(200).json({ message: 'Client supprimé avec succès' });
 });
