@@ -11,3 +11,7 @@ backend/.env
 
 # Fichiers de logs
 *.log
+
+# Images uploadées localement
+backend/uploads/*
+!backend/uploads/.gitkeep

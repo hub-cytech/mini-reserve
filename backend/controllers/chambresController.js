@@ -19,7 +19,8 @@ const getChambres = (req, res) => {
 // Ajouter une chambre
 const createChambre = (req, res) => {
 
-    const { numero, prix } = req.body;
+    const { numero, prix, image_url } = req.body;
+    const imageUrl = typeof image_url === 'string' && image_url.trim() !== '' ? image_url.trim() : null;
 
     if (!numero || prix === undefined) {
         return res.status(400).json({
@@ -45,9 +46,9 @@ const createChambre = (req, res) => {
         });
     }
 
-    const sql = 'INSERT INTO chambres (numero, prix) VALUES (?, ?)';
+    const sql = 'INSERT INTO chambres (numero, prix, image_url) VALUES (?, ?, ?)';
 
-    db.query(sql, [numero, prix], (error, results) => {
+    db.query(sql, [numero, prix, imageUrl], (error, results) => {
 
         if (error) {
             if (error.code === 'ER_DUP_ENTRY') {
@@ -72,7 +73,8 @@ const createChambre = (req, res) => {
 const updateChambre = (req, res) => {
 
     const id = req.params.id;
-    const { numero, prix } = req.body;
+    const { numero, prix, image_url } = req.body;
+    const imageUrl = typeof image_url === 'string' && image_url.trim() !== '' ? image_url.trim() : null;
 
     if (!numero || prix === undefined) {
         return res.status(400).json({
@@ -92,9 +94,9 @@ const updateChambre = (req, res) => {
         });
     }
 
-    const sql = 'UPDATE chambres SET numero = ?, prix = ? WHERE id = ?';
+    const sql = 'UPDATE chambres SET numero = ?, prix = ?, image_url = ? WHERE id = ?';
 
-    db.query(sql, [numero, prix, id], (error, results) => {
+    db.query(sql, [numero, prix, imageUrl, id], (error, results) => {
 
         if (error) {
 

@@ -1,192 +1,150 @@
-import { BedDouble, CalendarCheck, Users, Wallet } from "lucide-react";
-
-import { useEffect, useState } from "react";
-import { getReservations } from "../../services/reservationsService";
-import type { Reservation } from "../../types/reservation";
-import { getChambres } from "../../services/chambresService";
-import type { Chambre } from "../../types/chambre";
+import { ArrowRight, BedDouble, CalendarCheck, Users, Wallet } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
+import { getReservations } from '../../services/reservationsService'
+import { getChambres } from '../../services/chambresService'
+import { getClients } from '../../services/clientsService'
+import { getPayments } from '../../services/paymentsService'
+import type { Reservation } from '../../types/reservation'
+import type { Chambre } from '../../types/chambre'
+import type { Client } from '../../types/client'
+import type { Payment } from '../../types/payment'
+import PageHeader from '../../components/ui/PageHeader'
+import StatusBadge from '../../components/ui/StatusBadge'
+import EmptyState from '../../components/ui/EmptyState'
 
 function DashboardPage() {
-  const [reservations, setReservations] = useState<Reservation[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [chambres, setChambres] = useState<Chambre[]>([]);
+  const [reservations, setReservations] = useState<Reservation[]>([])
+  const [chambres, setChambres] = useState<Chambre[]>([])
+  const [clients, setClients] = useState<Client[]>([])
+  const [payments, setPayments] = useState<Payment[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [reservationsData, chambresData] = await Promise.all([
-          getReservations(),
-          getChambres(),
-        ]);
+        const [reservationsData, chambresData, clientsData, paymentsData] =
+          await Promise.all([
+            getReservations(),
+            getChambres(),
+            getClients(),
+            getPayments(),
+          ])
 
-        setReservations(reservationsData);
-        setChambres(chambresData);
+        setReservations(reservationsData)
+        setChambres(chambresData)
+        setClients(clientsData)
+        setPayments(paymentsData)
       } catch (err) {
-        setError(
-          err instanceof Error ? err.message : "Une erreur est survenue",
-        );
+        setError(err instanceof Error ? err.message : 'Une erreur est survenue')
       } finally {
-        setLoading(false);
+        setLoading(false)
       }
-    };
+    }
 
-    fetchData();
-  }, []);
+    fetchData()
+  }, [])
+
+  const confirmedReservations = reservations.filter(
+    (reservation) => reservation.statut === 'confirmee',
+  ).length
+  const cancelledReservations = reservations.filter(
+    (reservation) => reservation.statut === 'annulee',
+  ).length
+  const revenue = payments
+    .filter((payment) => payment.statut === 'paye')
+    .reduce((total, payment) => total + Number(payment.montant), 0)
+
+  const formatDate = (date: string) =>
+    new Date(date).toLocaleDateString('fr-FR')
+
+  const stats = [
+    { label: 'Chambres', value: chambres.length, icon: BedDouble, color: 'bg-blue-50 text-blue-600' },
+    { label: 'Réservations', value: reservations.length, icon: CalendarCheck, color: 'bg-emerald-50 text-emerald-600' },
+    { label: 'Clients', value: clients.length, icon: Users, color: 'bg-violet-50 text-violet-600' },
+    { label: 'Revenus simulés', value: `${revenue.toLocaleString('fr-FR')} FCFA`, icon: Wallet, color: 'bg-amber-50 text-amber-600' },
+  ]
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-800">Tableau de bord</h1>
+      <PageHeader
+        eyebrow="Vue d’ensemble"
+        title="Tableau de bord"
+        description="Suivez l’activité de l’hôtel à partir des données réellement enregistrées."
+        actions={
+          <Link to="/admin/reservations" className="inline-flex h-10 items-center gap-2 rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white transition-colors hover:bg-blue-600">
+            Voir les réservations <ArrowRight size={16} />
+          </Link>
+        }
+      />
 
-          <p className="text-slate-500 mt-2">
-            Voici un aperçu de l'activité de votre hôtel.
-          </p>
-        </div>
+      {error && <div className="alert alert-error rounded-2xl">{error}</div>}
+      {loading && <p className="text-sm text-slate-500">Chargement des indicateurs...</p>}
 
-        <div className="text-sm text-slate-500 bg-white border border-slate-200 rounded-lg px-4 py-2">
-          Espace administrateur
-        </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {stats.map((stat) => {
+          const Icon = stat.icon
+          return (
+            <article key={stat.label} className="app-surface card-hover p-5">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="text-sm font-medium text-slate-500">{stat.label}</p>
+                  <p className="mt-3 text-2xl font-bold tracking-tight text-slate-950">{stat.value}</p>
+                </div>
+                <div className={`rounded-2xl p-3 ${stat.color}`}><Icon size={20} strokeWidth={1.8} /></div>
+              </div>
+              <p className="mt-4 text-xs text-slate-400">Données en temps réel</p>
+            </article>
+          )
+        })}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
-        <div className="bg-white p-6 rounded-xl border border-slate-200">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-slate-500">Chambres</p>
-            <BedDouble className="text-blue-600" size={24} />
-          </div>
-
-          <p className="text-3xl font-bold text-slate-800 mt-4">
-            {chambres.length}
-          </p>
-        </div>
-
-        <div className="bg-white p-6 rounded-xl border border-slate-200">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-slate-500">Réservations</p>
-            <CalendarCheck className="text-green-600" size={24} />
-          </div>
-
-          <p className="text-3xl font-bold text-slate-800 mt-4">
-            {reservations.length}
-          </p>
-        </div>
-
-        <div className="bg-white p-6 rounded-xl border border-slate-200">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-slate-500">Clients</p>
-            <Users className="text-purple-600" size={24} />
-          </div>
-          <p className="text-3xl font-bold text-slate-800 mt-4">8</p>
-        </div>
-
-        <div className="bg-white p-6 rounded-xl border border-slate-200">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-slate-500">Revenus</p>
-            <Wallet className="text-amber-600" size={24} />
-          </div>
-          <p className="text-3xl font-bold text-slate-800 mt-4">450 000</p>
-          <p className="text-xs text-slate-400 mt-1">FCFA</p>
-        </div>
-      </div>
-
-      <section className="bg-white rounded-xl border border-slate-200 p-6">
-        {loading && (
-          <p className="text-sm text-slate-500">
-            Chargement des réservations...
-          </p>
-        )}
-
-        {error && <div className="alert alert-error">{error}</div>}
-        <div className="flex items-center justify-between mb-6">
+      <section className="app-surface overflow-hidden">
+        <div className="flex flex-col gap-3 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
           <div>
-            <h2 className="text-lg font-semibold text-slate-800">
-              Réservations récentes
-            </h2>
-
-            <p className="text-sm text-slate-500 mt-1">
-              Les dernières réservations enregistrées.
-            </p>
+            <h2 className="text-lg font-semibold text-slate-900">Réservations récentes</h2>
+            <p className="mt-1 text-sm text-slate-500">Les cinq dernières réservations enregistrées.</p>
           </div>
-
-          <span className="badge badge-primary badge-outline">
-            3 réservations
-          </span>
+          <span className="w-fit rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{reservations.length} réservations</span>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="table">
-            <thead className="bg-slate-100 text-slate-700">
-              <tr>
-                <th className="font-semibold">Client</th>
-                <th className="font-semibold">Chambre</th>
-                <th className="font-semibold">Date d'arrivée</th>
-                <th className="font-semibold">Statut</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {reservations.slice(0, 5).map((reservation) => (
-                <tr key={reservation.id}>
-                  <td>{reservation.nom_client}</td>
-
-                  <td>{reservation.numero_chambre}</td>
-
-                  <td>
-                    {new Date(reservation.date_arrivee).toLocaleDateString(
-                      "fr-FR",
-                    )}
-                  </td>
-
-                  <td>
-                    <span
-                      className={`badge badge-sm ${
-                        reservation.statut === "confirmee"
-                          ? "badge-success"
-                          : reservation.statut === "annulee"
-                            ? "badge-error"
-                            : "badge-warning"
-                      }`}
-                    >
-                      {reservation.statut}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        {!loading && reservations.length === 0 ? (
+          <EmptyState icon={CalendarCheck} title="Aucune réservation" description="Les nouvelles réservations apparaîtront ici." />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="table">
+              <thead className="bg-slate-50/80 text-xs uppercase tracking-wide text-slate-400">
+                <tr><th>Client</th><th>Chambre</th><th>Arrivée</th><th>Statut</th></tr>
+              </thead>
+              <tbody>
+                {reservations.slice(0, 5).map((reservation) => (
+                  <tr key={reservation.id} className="hover:bg-slate-50/70">
+                    <td className="font-medium text-slate-800">{reservation.nom_client}</td>
+                    <td><span className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">#{reservation.numero_chambre}</span></td>
+                    <td className="text-slate-500">{formatDate(reservation.date_arrivee)}</td>
+                    <td><StatusBadge status={reservation.statut} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
 
-      <section className="bg-white rounded-xl border border-slate-200 p-6">
-        <h2 className="text-lg font-semibold text-slate-800 mb-2">
-          État des chambres
-        </h2>
-
-        <p className="text-sm text-slate-500 mb-6">
-          Répartition actuelle des chambres de l'hôtel.
-        </p>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-          <div className="bg-green-50 rounded-lg p-5">
-            <p className="text-sm text-green-700">Disponibles</p>
-            <p className="text-3xl font-bold text-green-800 mt-2">8</p>
-          </div>
-
-          <div className="bg-blue-50 rounded-lg p-5">
-            <p className="text-sm text-blue-700">Occupées</p>
-            <p className="text-3xl font-bold text-blue-800 mt-2">10</p>
-          </div>
-
-          <div className="bg-amber-50 rounded-lg p-5">
-            <p className="text-sm text-amber-700">En maintenance</p>
-            <p className="text-3xl font-bold text-amber-800 mt-2">2</p>
-          </div>
+      <section className="app-surface p-5 sm:p-6">
+        <div className="mb-5">
+          <h2 className="text-lg font-semibold text-slate-900">État des réservations</h2>
+          <p className="mt-1 text-sm text-slate-500">Une vision rapide de l’activité.</p>
+        </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="rounded-2xl bg-emerald-50 p-5"><p className="text-sm font-medium text-emerald-700">Confirmées</p><p className="mt-2 text-3xl font-bold text-emerald-900">{confirmedReservations}</p></div>
+          <div className="rounded-2xl bg-red-50 p-5"><p className="text-sm font-medium text-red-700">Annulées</p><p className="mt-2 text-3xl font-bold text-red-900">{cancelledReservations}</p></div>
+          <div className="rounded-2xl bg-slate-100 p-5"><p className="text-sm font-medium text-slate-600">Total des chambres</p><p className="mt-2 text-3xl font-bold text-slate-900">{chambres.length}</p></div>
         </div>
       </section>
     </div>
-  );
+  )
 }
 
-export default DashboardPage;
+export default DashboardPage

@@ -1,6 +1,6 @@
-# Mini Reserve
+# RECLA
 
-**Mini Reserve** est un projet pédagogique de développement backend visant à concevoir une API REST de gestion de chambres et de réservations.
+**RECLA** est un projet pédagogique de développement backend visant à concevoir une API REST de gestion de chambres et de réservations.
 
 Le projet permet de mettre en pratique les notions fondamentales du développement côté serveur avec Node.js, Express.js et MySQL.
 
@@ -38,6 +38,14 @@ Le projet permet de mettre en pratique les notions fondamentales du développeme
 - Vérifier la validité des données.
 - Empêcher les doublons de numéros de chambre.
 - Empêcher la suppression d'une chambre associée à des réservations.
+- Ajouter facultativement une photo à une chambre.
+
+### Photos des chambres et du restaurant
+
+Les administrateurs peuvent ajouter une image JPG, PNG, WebP ou GIF de 5 Mo
+maximum via `POST /api/uploads`. Les fichiers sont enregistrés localement
+dans `backend/uploads` et ce dossier est ignoré par Git. Les pages
+publices et client affichent la photo lorsqu'elle est disponible.
 
 ### Gestion des réservations
 
@@ -160,9 +168,30 @@ DB_HOST=localhost
 DB_USER=utilisateur_mysql
 DB_PASSWORD=mot_de_passe
 DB_NAME=nom_base_de_donnees
+AUTH_SECRET=une_cle_secrete_locale_longue_et_aleatoire
+ADMIN_NOM=Administrateur
+ADMIN_EMAIL=admin@example.com
+ADMIN_PASSWORD=mot_de_passe_admin_local
 ```
 
 S'assurer que MySQL est opérationnel et que la base de données est créée.
+
+### Initialiser les nouvelles tables
+
+Exécuter une seule fois le script `backend/schema.sql` dans MySQL. Il crée les tables `users`, `clients`, `personnel`, `restaurant_items` et `payments`, puis ajoute `reservations.user_id`.
+
+Pour une installation neuve uniquement, exécuter ensuite une seule fois
+`backend/migrations/002_images.sql` pour ajouter les colonnes `image_url` aux
+chambres et aux plats. Ne pas relancer cette migration sur une base qui l'a
+déjà reçue.
+
+Créer ensuite le premier administrateur depuis le dossier `backend` :
+
+```bash
+node scripts/createAdmin.js
+```
+
+Le script utilise les variables locales `ADMIN_NOM`, `ADMIN_EMAIL` et `ADMIN_PASSWORD`. Aucun mot de passe n'est écrit dans le code source.
 
 ### 5. Démarrer le serveur
 
@@ -217,6 +246,25 @@ Projet pédagogique en cours de développement.
 - [ ] Finaliser la documentation de l'API.
 - [ ] Préparer le développement du frontend.
 - [ ] Connecter le frontend à l'API.
+
+## Versions et retour à une version
+
+Le tag `v1.0.0` marque la version publiée sur GitHub.
+
+Pour consulter cette version localement :
+
+```bash
+git fetch --tags
+git checkout v1.0.0
+```
+
+Pour revenir à la branche principale :
+
+```bash
+git checkout main
+```
+
+Pour annuler un commit sans réécrire l'historique, utiliser `git revert <commit>`.
 
 ## Démarche d'apprentissage
 

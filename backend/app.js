@@ -1,6 +1,13 @@
 const express = require('express');
+const path = require('path');
 const chambresRoutes = require('./routes/chambres');
 const reservationsRoutes = require('./routes/reservations');
+const authRoutes = require('./routes/auth');
+const clientsRoutes = require('./routes/clients');
+const personnelRoutes = require('./routes/personnel');
+const restaurantRoutes = require('./routes/restaurant');
+const paymentsRoutes = require('./routes/payments');
+const uploadsRoutes = require('./routes/uploads');
 const logger = require('./middlewares/logger');
 const maintenance = require('./middlewares/maintenance');
 const errorHandler = require('./middlewares/errorHandler');
@@ -15,6 +22,14 @@ app.use(cors({
     origin: 'http://localhost:5173'
 }));
 
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+
+app.use(authRoutes);
+app.use(uploadsRoutes);
+app.use(clientsRoutes);
+app.use(personnelRoutes);
+app.use(restaurantRoutes);
+app.use(paymentsRoutes);
 app.use(chambresRoutes);
 
 // app.use('/api/reservations', maintenance);

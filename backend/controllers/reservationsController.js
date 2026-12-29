@@ -1,39 +1,8 @@
-const db = require('../db');
+const { query } = require('../utils/query');
+const { asyncHandler, httpError } = require('../utils/http');
 
-// Consulter les réservations
-const getReservations = (req, res) => {
-
-    const sql = `
-        SELECT
-            reservations.id,
-            reservations.nom_client,
-            reservations.date_arrivee,
-            reservations.date_depart,
-            reservations.statut,
-            chambres.numero AS numero_chambre
-        FROM reservations
-        INNER JOIN chambres
-        ON reservations.chambre_id = chambres.id
-    `;
-
-    db.query(sql, (error, results) => {
-
-        if (error) {
-            return res.status(500).json({
-                message: error.message
-            });
-        }
-
-        res.status(200).json(results);
-
-    });
-
-};
-
-// Vérifier la validité d'une date dans le calendrier
 function dateValide(date) {
     const [annee, mois, jour] = date.split('-').map(Number);
-
     const dateTest = new Date(Date.UTC(annee, mois - 1, jour));
 
     return (
@@ -43,397 +12,249 @@ function dateValide(date) {
     );
 }
 
-// Ajouter une reservation
-const createReservation = (req, res) => {
+const validateReservation = (body, user) => {
+    const isClient = user.role === 'client';
+    const nomClient = isClient ? user.nom : body.nom_client;
+    const { date_arrivee, date_depart, chambre_id } = body;
 
-    const { nom_client, date_arrivee, date_depart, chambre_id } = req.body;
-
-    if (!nom_client || !date_arrivee || !date_depart || chambre_id === undefined) {
-        return res.status(400).json({
-            message: "Tous les champs sont obligatoires"
-        });
+    if (!nomClient || !date_arrivee || !date_depart || chambre_id === undefined) {
+        throw httpError(400, 'Tous les champs sont obligatoires');
     }
 
-    if (typeof nom_client !== 'string' || nom_client.trim() === '') {
-        return res.status(400).json({
-            message: "Le nom du client doit être une chaîne de caractères non vide"
-        });
+    if (typeof nomClient !== 'string' || nomClient.trim() === '') {
+        throw httpError(400, 'Le nom du client doit être une chaîne non vide');
     }
 
     const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
 
-    if (!dateRegex.test(date_arrivee) || !dateRegex.test(date_depart)) {
-        return res.status(400).json({
-            message: "Les dates doivent respecter le format AAAA-MM-JJ"
-        });
+    if (
+        typeof date_arrivee !== 'string' ||
+        typeof date_depart !== 'string' ||
+        !dateRegex.test(date_arrivee) ||
+        !dateRegex.test(date_depart)
+    ) {
+        throw httpError(400, 'Les dates doivent respecter le format AAAA-MM-JJ');
     }
 
     if (!dateValide(date_arrivee) || !dateValide(date_depart)) {
-        return res.status(400).json({
-            message: "Une ou plusieurs dates sont invalides"
-        });
+        throw httpError(400, 'Une ou plusieurs dates sont invalides');
     }
 
     if (date_depart <= date_arrivee) {
-        return res.status(400).json({
-            message: "La date de départ doit être après la date d'arrivée"
-        });
+        throw httpError(400, "La date de départ doit être après la date d'arrivée");
     }
 
     if (!Number.isInteger(chambre_id) || chambre_id <= 0) {
-        return res.status(400).json({
-            message: "L'identifiant de la chambre doit être un entier positif"
-        });
+        throw httpError(400, "L'identifiant de la chambre doit être un entier positif");
     }
 
-    const sql = 'SELECT id FROM chambres WHERE id = ?';
-
-    db.query(sql, [chambre_id], (error, results) => {
-
-        if (error) {
-            return res.status(500).json({
-                message: error.message
-            });
-        }
-
-        if (results.length === 0) {
-            return res.status(404).json({
-                message: "Chambre introuvable"
-            });
-        }
-
-        const sqlDisponibilite = `
-            SELECT id
-            FROM reservations
-            WHERE chambre_id = ?
-            AND statut = 'confirmee'
-            AND date_arrivee < ?
-            AND date_depart > ?
-        `;
-
-        db.query(
-            sqlDisponibilite,
-            [chambre_id, date_depart, date_arrivee],
-            (error, disponibilite) => {
-
-                if (error) {
-                    return res.status(500).json({
-                        message: error.message
-                    });
-                }
-
-                if (disponibilite.length > 0) {
-                    return res.status(409).json({
-                        message: "Chambre déjà réservée sur cette période"
-                    });
-                }
-
-                const sqlInsert = `
-                    INSERT INTO reservations
-                    (nom_client, date_arrivee, date_depart, chambre_id)
-                    VALUES (?, ?, ?, ?)
-                `;
-
-                db.query(
-                    sqlInsert,
-                    [nom_client, date_arrivee, date_depart, chambre_id],
-                    (error, results) => {
-
-                        if (error) {
-                            return res.status(500).json({
-                                message: error.message
-                            });
-                        }
-
-                        res.status(201).json({
-                            message: "Réservation ajoutée avec succès",
-                            id: results.insertId
-                        });
-
-                    }
-                );
-
-            }
-        );
-
-    });
-
+    return {
+        nom_client: isClient ? user.nom : nomClient.trim(),
+        date_arrivee,
+        date_depart,
+        chambre_id,
+        user_id: isClient ? user.id : null,
+    };
 };
 
-// Modifier une reservation
-const updateReservation = (req, res) => {
+const findReservation = async (id) => {
+    const reservations = await query('SELECT * FROM reservations WHERE id = ?', [id]);
 
-    const id = req.params.id;
-    const { nom_client, date_arrivee, date_depart, chambre_id } = req.body;
-
-    if (!nom_client || !date_arrivee || !date_depart || chambre_id === undefined) {
-        return res.status(400).json({
-            message: "Tous les champs sont obligatoires"
-        });
+    if (reservations.length === 0) {
+        throw httpError(404, 'Réservation introuvable');
     }
 
-    if (typeof nom_client !== 'string' || nom_client.trim() === '') {
-        return res.status(400).json({
-            message: "Le nom du client doit être une chaîne de caractères non vide"
-        });
-    }
-
-    const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
-
-    if (!dateRegex.test(date_arrivee) || !dateRegex.test(date_depart)) {
-        return res.status(400).json({
-            message: "Les dates doivent respecter le format AAAA-MM-JJ"
-        });
-    }
-
-    if (!dateValide(date_arrivee) || !dateValide(date_depart)) {
-        return res.status(400).json({
-            message: "Une ou plusieurs dates sont invalides"
-        });
-    }
-
-    if (date_depart <= date_arrivee) {
-        return res.status(400).json({
-            message: "La date de départ doit être après la date d'arrivée"
-        });
-    }
-
-    if (!Number.isInteger(chambre_id) || chambre_id <= 0) {
-        return res.status(400).json({
-            message: "L'identifiant de la chambre doit être un entier positif"
-        });
-    }
-
-    const sqlReservation = 'SELECT id, statut FROM reservations WHERE id = ?';
-
-    db.query(sqlReservation, [id], (error, reservations) => {
-
-        if (error) {
-            return res.status(500).json({ message: error.message });
-        }
-
-        if (reservations.length === 0) {
-            return res.status(404).json({
-                message: "Réservation introuvable"
-            });
-        }
-
-        if (reservations[0].statut === 'annulee') {
-            return res.status(409).json({
-                message: "Impossible de modifier une réservation annulée"
-            });
-        }
-
-        const sqlChambre = 'SELECT id FROM chambres WHERE id = ?';
-
-        db.query(sqlChambre, [chambre_id], (error, chambres) => {
-
-            if (error) {
-                return res.status(500).json({ message: error.message });
-            }
-
-            if (chambres.length === 0) {
-                return res.status(404).json({ message: "Chambre introuvable" });
-            }
-
-            const sqlDisponibilite = `
-                SELECT id
-                FROM reservations
-                WHERE chambre_id = ?
-                AND statut = 'confirmee'
-                AND date_arrivee < ?
-                AND date_depart > ?
-                AND id <> ?
-            `;
-
-            db.query(
-                sqlDisponibilite,
-                [chambre_id, date_depart, date_arrivee, id],
-                (error, disponibilite) => {
-
-                    if (error) {
-                        return res.status(500).json({ message: error.message });
-                    }
-
-                    if (disponibilite.length > 0) {
-                        return res.status(409).json({
-                            message: "Chambre déjà réservée sur cette période"
-                        });
-                    }
-
-                    const sqlUpdate = `
-                        UPDATE reservations
-                        SET nom_client = ?,
-                            date_arrivee = ?,
-                            date_depart = ?,
-                            chambre_id = ?
-                        WHERE id = ?
-                    `;
-
-                    db.query(
-                        sqlUpdate,
-                        [nom_client, date_arrivee, date_depart, chambre_id, id],
-                        (error, results) => {
-
-                            if (error) {
-                                return res.status(500).json({ message: error.message });
-                            }
-
-                            if (results.affectedRows === 0) {
-                                return res.status(404).json({
-                                    message: "Réservation introuvable"
-                                });
-                            }
-
-                            res.status(200).json({
-                                message: "Réservation modifiée avec succès"
-                            });
-
-                        }
-                    );
-
-                }
-            );
-
-        });
-
-    });
-
+    return reservations[0];
 };
 
-// Modifier uniquement le statut d'une réservation
-const updateReservationStatus = (req, res) => {
+const ensureChambre = async (chambreId) => {
+    const chambres = await query('SELECT id FROM chambres WHERE id = ?', [chambreId]);
 
-    const id = req.params.id;
-    const { statut } = req.body;
+    if (chambres.length === 0) {
+        throw httpError(404, 'Chambre introuvable');
+    }
+};
+
+const ensureAvailable = async (
+    chambreId,
+    dateArrivee,
+    dateDepart,
+    excludeId = null,
+    message = 'Chambre déjà réservée sur cette période',
+) => {
+    let sql = `
+        SELECT id
+        FROM reservations
+        WHERE chambre_id = ?
+        AND statut = 'confirmee'
+        AND date_arrivee < ?
+        AND date_depart > ?
+    `;
+    const params = [chambreId, dateDepart, dateArrivee];
+
+    if (excludeId !== null) {
+        sql += ' AND id <> ?';
+        params.push(excludeId);
+    }
+
+    const reservations = await query(sql, params);
+
+    if (reservations.length > 0) {
+        throw httpError(409, message);
+    }
+};
+
+const getReservations = asyncHandler(async (req, res) => {
+    const isClient = req.user.role === 'client';
+    const sql = `
+        SELECT
+            reservations.id,
+            reservations.nom_client,
+            reservations.date_arrivee,
+            reservations.date_depart,
+            reservations.statut,
+            reservations.user_id,
+            chambres.numero AS numero_chambre,
+            chambres.prix AS prix_chambre
+        FROM reservations
+        INNER JOIN chambres ON reservations.chambre_id = chambres.id
+        ${isClient ? 'WHERE reservations.user_id = ?' : ''}
+        ORDER BY reservations.id DESC
+    `;
+    const reservations = await query(sql, isClient ? [req.user.id] : []);
+
+    res.status(200).json(reservations);
+});
+
+const createReservation = asyncHandler(async (req, res) => {
+    const reservation = validateReservation(req.body || {}, req.user);
+
+    await ensureChambre(reservation.chambre_id);
+    await ensureAvailable(
+        reservation.chambre_id,
+        reservation.date_arrivee,
+        reservation.date_depart,
+    );
+
+    const result = await query(
+        `INSERT INTO reservations
+        (nom_client, date_arrivee, date_depart, statut, chambre_id, user_id)
+        VALUES (?, ?, ?, ?, ?, ?)`,
+        [
+            reservation.nom_client,
+            reservation.date_arrivee,
+            reservation.date_depart,
+            'confirmee',
+            reservation.chambre_id,
+            reservation.user_id,
+        ],
+    );
+
+    res.status(201).json({
+        message: 'Réservation ajoutée avec succès',
+        id: result.insertId,
+    });
+});
+
+const updateReservation = asyncHandler(async (req, res) => {
+    if (req.user.role !== 'admin') {
+        throw httpError(403, 'Seul un administrateur peut modifier une réservation');
+    }
+
+    const reservation = await findReservation(req.params.id);
+
+    if (reservation.statut === 'annulee') {
+        throw httpError(409, 'Impossible de modifier une réservation annulée');
+    }
+
+    const data = validateReservation(req.body || {}, req.user);
+
+    await ensureChambre(data.chambre_id);
+    await ensureAvailable(
+        data.chambre_id,
+        data.date_arrivee,
+        data.date_depart,
+        Number(req.params.id),
+    );
+
+    await query(
+        `UPDATE reservations
+        SET nom_client = ?, date_arrivee = ?, date_depart = ?, chambre_id = ?
+        WHERE id = ?`,
+        [
+            data.nom_client,
+            data.date_arrivee,
+            data.date_depart,
+            data.chambre_id,
+            req.params.id,
+        ],
+    );
+
+    res.status(200).json({ message: 'Réservation modifiée avec succès' });
+});
+
+const updateReservationStatus = asyncHandler(async (req, res) => {
+    const { statut } = req.body || {};
 
     if (!['confirmee', 'annulee'].includes(statut)) {
-        return res.status(400).json({
-            message: "Statut invalide. Utilisez confirmee ou annulee"
-        });
+        throw httpError(400, 'Statut invalide. Utilisez confirmee ou annulee');
     }
 
-    const sqlReservation = `
-        SELECT id, date_arrivee, date_depart, chambre_id, statut
-        FROM reservations
-        WHERE id = ?
-    `;
+    const reservation = await findReservation(req.params.id);
 
-    db.query(sqlReservation, [id], (error, reservations) => {
-
-        if (error) {
-            return res.status(500).json({ message: error.message });
+    if (req.user.role === 'client') {
+        if (reservation.user_id !== req.user.id) {
+            throw httpError(403, 'Tu ne peux pas modifier cette réservation');
         }
 
-        if (reservations.length === 0) {
-            return res.status(404).json({
-                message: "Réservation introuvable"
-            });
+        if (statut !== 'annulee') {
+            throw httpError(403, 'Un client ne peut qu’annuler sa réservation');
         }
+    }
 
-        const reservation = reservations[0];
+    if (statut === 'confirmee' && reservation.statut === 'annulee') {
+        await ensureAvailable(
+            reservation.chambre_id,
+            reservation.date_arrivee,
+            reservation.date_depart,
+            Number(req.params.id),
+            'Impossible de réactiver : chambre déjà réservée sur cette période',
+        );
+    }
 
-        if (statut === 'confirmee' && reservation.statut === 'annulee') {
+    await query('UPDATE reservations SET statut = ? WHERE id = ?', [
+        statut,
+        req.params.id,
+    ]);
 
-            const sqlDisponibilite = `
-                SELECT id
-                FROM reservations
-                WHERE chambre_id = ?
-                AND statut = 'confirmee'
-                AND date_arrivee < ?
-                AND date_depart > ?
-                AND id <> ?
-            `;
-
-            db.query(
-                sqlDisponibilite,
-                [
-                    reservation.chambre_id,
-                    reservation.date_depart,
-                    reservation.date_arrivee,
-                    id
-                ],
-                (error, disponibilite) => {
-
-                    if (error) {
-                        return res.status(500).json({ message: error.message });
-                    }
-
-                    if (disponibilite.length > 0) {
-                        return res.status(409).json({
-                            message: "Impossible de réactiver : chambre déjà réservée sur cette période"
-                        });
-                    }
-
-                    mettreAJourStatut();
-                }
-            );
-
-            return;
-        }
-
-        function mettreAJourStatut() {
-
-            const sqlUpdate = `
-                UPDATE reservations
-                SET statut = ?
-                WHERE id = ?
-            `;
-
-            db.query(sqlUpdate, [statut, id], (error) => {
-
-                if (error) {
-                    return res.status(500).json({ message: error.message });
-                }
-
-                res.status(200).json({
-                    message: statut === 'annulee'
-                        ? "Réservation annulée avec succès"
-                        : "Réservation confirmée avec succès"
-                });
-
-            });
-        }
-
-        mettreAJourStatut();
-
+    res.status(200).json({
+        message:
+            statut === 'annulee'
+                ? 'Réservation annulée avec succès'
+                : 'Réservation confirmée avec succès',
     });
+});
 
-};
+const deleteReservation = asyncHandler(async (req, res) => {
+    if (req.user.role !== 'admin') {
+        throw httpError(403, 'Seul un administrateur peut supprimer une réservation');
+    }
 
-// Supprimer une reservation
-const deleteReservation = (req, res) => {
+    const result = await query('DELETE FROM reservations WHERE id = ?', [
+        req.params.id,
+    ]);
 
-    const id = req.params.id;
+    if (result.affectedRows === 0) {
+        throw httpError(404, 'Réservation introuvable');
+    }
 
-    const sql = 'DELETE FROM reservations WHERE id = ?';
-
-    db.query(sql, [id], (error, results) => {
-
-        if (error) {
-            return res.status(500).json({
-                message: error.message
-            });
-        }
-
-        if (results.affectedRows === 0) {
-            return res.status(404).json({
-                message: "Réservation introuvable"
-            });
-        }
-
-        res.status(200).json({
-            message: "Réservation supprimée avec succès"
-        });
-
-    });
-
-};
+    res.status(200).json({ message: 'Réservation supprimée avec succès' });
+});
 
 module.exports = {
     getReservations,
     createReservation,
     updateReservation,
     updateReservationStatus,
-    deleteReservation
-}
+    deleteReservation,
+};

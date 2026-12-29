@@ -1,69 +1,57 @@
+import API_URL, { getAuthHeaders } from './api'
+import { parseResponse } from './serviceUtils'
 import type { Chambre } from '../types/chambre'
-import API_URL from './api'
 
 export const getChambres = async (): Promise<Chambre[]> => {
-  const response = await fetch(`${API_URL}/chambres`)
+  const response = await fetch(`${API_URL}/chambres`, {
+    headers: getAuthHeaders(),
+  })
 
-  if (!response.ok) {
-    throw new Error('Impossible de récupérer les chambres')
-  }
-
-  return response.json()
+  return parseResponse<Chambre[]>(response)
 }
 
 export const createChambre = async (
   numero: string,
   prix: number,
-) => {
+  imageUrl?: string | null,
+): Promise<{ message: string; id: number }> => {
   const response = await fetch(`${API_URL}/chambres`, {
     method: 'POST',
     headers: {
+      ...getAuthHeaders(),
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ numero, prix }),
+    body: JSON.stringify({ numero, prix, image_url: imageUrl ?? null }),
   })
 
-  const data = await response.json()
-
-  if (!response.ok) {
-    throw new Error(data.message || 'Impossible d’ajouter la chambre')
-  }
-
-  return data
+  return parseResponse<{ message: string; id: number }>(response)
 }
 
 export const updateChambre = async (
   id: number,
   numero: string,
   prix: number,
-) => {
+  imageUrl?: string | null,
+): Promise<{ message: string }> => {
   const response = await fetch(`${API_URL}/chambres/${id}`, {
     method: 'PUT',
     headers: {
+      ...getAuthHeaders(),
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ numero, prix }),
+    body: JSON.stringify({ numero, prix, image_url: imageUrl ?? null }),
   })
 
-  const data = await response.json()
-
-  if (!response.ok) {
-    throw new Error(data.message || 'Impossible de modifier la chambre')
-  }
-
-  return data
+  return parseResponse<{ message: string }>(response)
 }
 
-export const deleteChambre = async (id: number) => {
+export const deleteChambre = async (
+  id: number,
+): Promise<{ message: string }> => {
   const response = await fetch(`${API_URL}/chambres/${id}`, {
     method: 'DELETE',
+    headers: getAuthHeaders(),
   })
 
-  const data = await response.json()
-
-  if (!response.ok) {
-    throw new Error(data.message || 'Impossible de supprimer la chambre')
-  }
-
-  return data
+  return parseResponse<{ message: string }>(response)
 }

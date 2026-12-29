@@ -1,10 +1,14 @@
-import { X, Pencil, Trash2 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { BedDouble, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { getChambres, createChambre, updateChambre, deleteChambre } from '../../services/chambresService'
+import { getAssetUrl } from '../../services/api'
+import { uploadImage } from '../../services/uploadService'
 import type { Chambre } from '../../types/chambre'
+import PageHeader from '../../components/ui/PageHeader'
+import ActionButton from '../../components/ui/ActionButton'
+import EmptyState from '../../components/ui/EmptyState'
 
 function RoomsPage() {
-  // États
   const [chambres, setChambres] = useState<Chambre[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -15,19 +19,19 @@ function RoomsPage() {
   const [editingId, setEditingId] = useState<number | null>(null)
   const [editNumero, setEditNumero] = useState('')
   const [editPrix, setEditPrix] = useState('')
+  const [imageFile, setImageFile] = useState<File | null>(null)
+  const [imagePreview, setImagePreview] = useState('')
+  const [imageUrl, setImageUrl] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  const imageInputRef = useRef<HTMLInputElement>(null)
 
-  // Récupération des chambres
   useEffect(() => {
     const fetchData = async () => {
       try {
         const data = await getChambres()
         setChambres(data)
       } catch (err) {
-        setError(
-          err instanceof Error
-            ? err.message
-            : 'Une erreur est survenue'
-        )
+        setError(err instanceof Error ? err.message : 'Une erreur est survenue')
       } finally {
         setLoading(false)
       }
@@ -36,342 +40,227 @@ function RoomsPage() {
     fetchData()
   }, [])
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
+  useEffect(() => {
+    return () => {
+      if (imagePreview.startsWith('blob:')) {
+        URL.revokeObjectURL(imagePreview)
+      }
+    }
+  }, [imagePreview])
 
+  const resetImage = () => {
+    setImageFile(null)
+    setImagePreview('')
+    setImageUrl(null)
+    if (imageInputRef.current) imageInputRef.current.value = ''
+  }
+
+  const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0] ?? null
+    setImageFile(file)
+    setImagePreview(file ? URL.createObjectURL(file) : getAssetUrl(imageUrl))
+  }
+
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault()
     setError('')
     setSuccess('')
+    setSaving(true)
 
     try {
-      const data = await createChambre(numero, Number(prix))
-
+      let nextImageUrl = imageUrl
+      if (imageFile) {
+        const uploaded = await uploadImage(imageFile)
+        nextImageUrl = uploaded.url
+      }
+      const data = await createChambre(numero, Number(prix), nextImageUrl)
       setSuccess(data.message)
-
       setNumero('')
       setPrix('')
-
-      const chambresActualisees = await getChambres()
-      setChambres(chambresActualisees)
+      resetImage()
+      setChambres(await getChambres())
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Une erreur est survenue'
-      )
+      setError(err instanceof Error ? err.message : 'Une erreur est survenue')
+    } finally {
+      setSaving(false)
     }
   }
-  
+
   const handleEditClick = (chambre: Chambre) => {
+    resetImage()
     setEditingId(chambre.id)
     setEditNumero(chambre.numero)
     setEditPrix(chambre.prix)
+    setImageUrl(chambre.image_url ?? null)
+    setImagePreview(getAssetUrl(chambre.image_url))
+    setShowForm(false)
   }
 
-  const handleUpdate = async (e: React.FormEvent) => {
-    e.preventDefault()
-
+  const handleUpdate = async (event: React.FormEvent) => {
+    event.preventDefault()
     setError('')
     setSuccess('')
+    setSaving(true)
 
     try {
-        if (editingId === null) return
-
-        const data = await updateChambre(
-        editingId,
-        editNumero,
-        Number(editPrix),
-        )
-
-        setSuccess(data.message)
-
-        setEditingId(null)
-        setEditNumero('')
-        setEditPrix('')
-
-        const chambresActualisees = await getChambres()
-        setChambres(chambresActualisees)
+      if (editingId === null) return
+      let nextImageUrl = imageUrl
+      if (imageFile) {
+        const uploaded = await uploadImage(imageFile)
+        nextImageUrl = uploaded.url
+      }
+      const data = await updateChambre(editingId, editNumero, Number(editPrix), nextImageUrl)
+      setSuccess(data.message)
+      setEditingId(null)
+      setEditNumero('')
+      setEditPrix('')
+      resetImage()
+      setChambres(await getChambres())
     } catch (err) {
-        setError(
-        err instanceof Error
-            ? err.message
-            : 'Une erreur est survenue'
-        )
+      setError(err instanceof Error ? err.message : 'Une erreur est survenue')
+    } finally {
+      setSaving(false)
     }
   }
 
   const handleDelete = async (id: number) => {
-    const confirmation = window.confirm(
-        'Voulez-vous vraiment supprimer cette chambre ?'
-    )
-
-    if (!confirmation) return
-
+    if (!window.confirm('Voulez-vous vraiment supprimer cette chambre ?')) return
     setError('')
     setSuccess('')
 
     try {
-        const data = await deleteChambre(id)
-
-        setSuccess(data.message)
-
-        const chambresActualisees = await getChambres()
-        setChambres(chambresActualisees)
+      const data = await deleteChambre(id)
+      setSuccess(data.message)
+      setChambres(await getChambres())
     } catch (err) {
-        setError(
-        err instanceof Error
-            ? err.message
-            : 'Une erreur est survenue'
-        )
+      setError(err instanceof Error ? err.message : 'Une erreur est survenue')
     }
   }
 
+  const handleToggleCreate = () => {
+    if (editingId !== null) {
+      setEditingId(null)
+      setEditNumero('')
+      setEditPrix('')
+    }
+    resetImage()
+    setShowForm(!showForm)
+  }
+
+  const closeForm = () => {
+    resetImage()
+    if (editingId !== null) {
+      setEditingId(null)
+      setEditNumero('')
+      setEditPrix('')
+    } else {
+      setShowForm(false)
+      setNumero('')
+      setPrix('')
+    }
+  }
+
+  const isEditing = editingId !== null
+  const formNumero = isEditing ? editNumero : numero
+  const formPrix = isEditing ? editPrix : prix
+  const setFormNumero = isEditing ? setEditNumero : setNumero
+  const setFormPrix = isEditing ? setEditPrix : setPrix
+
   return (
-    <div>
-      <h1 className="text-2xl font-bold text-slate-800">
-        Gestion des chambres
-      </h1>
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Administration"
+        title="Gestion des chambres"
+        description=" Consultez les chambres, leurs tarifs et leurs actions de gestion."
+        actions={
+          <ActionButton
+            icon={showForm && !isEditing ? X : Plus}
+            label={showForm && !isEditing ? 'Fermer le formulaire' : 'Nouvelle chambre'}
+            onClick={handleToggleCreate}
+            variant="primary"
+          />
+        }
+      />
 
-      <p className="text-slate-500 mt-2">
-        Consultez et gérez les chambres de votre hôtel.
-      </p>
+      {error && <div className="alert alert-error rounded-2xl">{error}</div>}
+      {success && <div className="alert alert-success rounded-2xl">{success}</div>}
 
-      <div className="mt-6">
-        <button
-          className="btn btn-primary"
-          onClick={() => setShowForm(!showForm)}
-        >
-          Ajouter une chambre
-        </button>
-      </div>
-
-      {showForm && (
-        <div className="card bg-white shadow-sm mt-6 max-w-lg">
-          <div className="card-body">
-            <h2 className="card-title text-lg">
-              Nouvelle chambre
-            </h2>
-
-            <form onSubmit={handleSubmit} className="space-y-4">
-
-              <div>
-                <label className="label">
-                  Numéro de chambre
-                </label>
-
-                <input
-                  type="text"
-                  className="input w-full
-                   bg-white
-                   text-slate-800
-                   border border-slate-300
-                   placeholder:text-slate-400
-                   focus:border-blue-500
-                   focus:outline-none"
-                  placeholder="Ex : 109"
-                  value={numero}
-                  onChange={(e) => setNumero(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="label">
-                  Prix par nuit (FCFA)
-                </label>
-
-                <input
-                  type="number"
-                  className="input w-full
-                   bg-white
-                   text-slate-800
-                   border border-slate-300
-                   placeholder:text-slate-400
-                   focus:border-blue-500
-                   focus:outline-none"
-                  placeholder="Ex : 28000"
-                  value={prix}
-                  onChange={(e) => setPrix(e.target.value)}
-                  required
-                  min="1"
-                />
-              </div>
-
-              <div className="flex gap-3">
-                <button type="submit" className="btn btn-primary flex-1">
-                  Enregistrer
-                </button>
-
-                <button
-                  type="button"
-                  className="btn flex-1
-                   bg-slate-100
-                   text-slate-700
-                   border border-slate-200
-                   hover:bg-slate-200
-                   shadow-none
-                   transition-colors"
-                  onClick={() => {
-                    setShowForm(false)
-                    setNumero('')
-                    setPrix('')
-                  }}
-                >
-                  Annuler
-                </button>
-                </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {editingId !== null && (
-        <div className="card bg-white shadow-sm mt-6 max-w-lg">
-            <div className="card-body">
-              <h2 className="card-title text-lg">
-                Modifier la chambre
-              </h2>
-
-              <form onSubmit={handleUpdate} className="space-y-4">
-                <div>
-                  <label className="label">Numéro de chambre</label>
-                  <input
-                    type="text"
-                    className="input w-full bg-white text-slate-800 border border-slate-300"
-                    value={editNumero}
-                    onChange={(e) => setEditNumero(e.target.value)}
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="label">Prix par nuit (FCFA)</label>
-                  <input
-                    type="number"
-                    className="input w-full bg-white text-slate-800 border border-slate-300"
-                    value={editPrix}
-                    onChange={(e) => setEditPrix(e.target.value)}
-                    required
-                    min="1"
-                />
-                </div>
-
-                <div className="flex gap-3">
-                  <button type="submit" className="btn btn-primary flex-1">
-                    Enregistrer
-                  </button>
-
-                  <button
-                    type="button"
-                    className="btn flex-1
-                     bg-slate-100
-                     text-slate-700
-                     border border-slate-200
-                     hover:bg-slate-200
-                     shadow-none
-                     transition-colors"
-                    onClick={() => {
-                      setEditingId(null)
-                      setEditNumero('')
-                      setEditPrix('')
-                    }}
-                  >
-                    Annuler
-                  </button>
-                </div>
-              </form>
+      {(showForm || isEditing) && (
+        <section className="app-surface p-5 sm:p-6">
+          <div className="mb-6 flex items-center justify-between">
+            <div>
+              <h2 className="text-lg font-semibold text-slate-900">{isEditing ? 'Modifier la chambre' : 'Nouvelle chambre'}</h2>
+              <p className="mt-1 text-sm text-slate-500">Renseignez le numéro et le prix par nuit.</p>
             </div>
-        </div>
+            <ActionButton icon={X} label="Fermer" iconOnly variant="ghost" onClick={closeForm} />
+          </div>
+
+          <form onSubmit={isEditing ? handleUpdate : handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <label className="form-control">
+              <span className="label-text mb-2 font-medium text-slate-600">Numéro de chambre</span>
+              <input type="text" value={formNumero} onChange={(event) => setFormNumero(event.target.value)} placeholder="Ex : 109" className="input input-bordered w-full rounded-xl" required />
+            </label>
+            <label className="form-control">
+              <span className="label-text mb-2 font-medium text-slate-600">Prix par nuit (FCFA)</span>
+              <input type="number" min="1" value={formPrix} onChange={(event) => setFormPrix(event.target.value)} placeholder="Ex : 28000" className="input input-bordered w-full rounded-xl" required />
+            </label>
+            <label className="form-control sm:col-span-2">
+              <span className="label-text mb-2 font-medium text-slate-600">Photo de la chambre (facultatif)</span>
+              <input
+                ref={imageInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                onChange={handleImageChange}
+                className="file-input file-input-bordered w-full rounded-xl"
+              />
+              <span className="mt-2 text-xs text-slate-400">JPG, PNG, WebP ou GIF · 5 Mo maximum</span>
+            </label>
+            {imagePreview && (
+              <div className="sm:col-span-2">
+                <img src={imagePreview} alt="Aperçu de la chambre" className="h-48 w-full rounded-2xl object-cover" />
+              </div>
+            )}
+            <div className="flex gap-3 sm:col-span-2">
+              <button type="submit" disabled={saving} className="inline-flex h-11 flex-1 items-center justify-center rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:opacity-50">
+                {saving ? 'Enregistrement...' : isEditing ? 'Enregistrer les modifications' : 'Ajouter la chambre'}
+              </button>
+              <button type="button" onClick={closeForm} className="inline-flex h-11 items-center justify-center rounded-xl bg-slate-100 px-5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200">Annuler</button>
+            </div>
+          </form>
+        </section>
       )}
 
-      {loading && (
-        <p className="text-sm text-slate-500 mt-6">
-          Chargement des chambres...
-        </p>
-      )}
-      {error && (
-        <div className="alert alert-error mt-6 flex justify-between">
-          <span>{error}</span>
-
-          <button
-            type="button"
-            className="btn btn-sm btn-circle btn-error shrink-0"
-            onClick={() => setError('')}
-            aria-label="Fermer le message"
-          >
-            <X size={18} />
-          </button>
-        </div>
-      )}
-      {success && (
-        <div className="alert alert-success mt-6">
-          {success}
-        </div>
-      )}
+      {loading && <p className="text-sm text-slate-500">Chargement des chambres...</p>}
 
       {!loading && (
-        <div className="overflow-x-auto mt-8">
-          <table className="table bg-white">
-            <thead className="text-slate-600 text-sm uppercase bg-slate-50">
-              <tr>
-                <th className='font-semibold'>ID</th>
-                <th className='font-semibold'>Numéro de chambre</th>
-                <th className='font-semibold'>Prix par nuit</th>
-                <th className="font-semibold">Actions</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {chambres.length === 0 ? (
-                <tr>
-                  <td colSpan={4} className="text-center py-10 text-slate-500">
-                    Aucune chambre enregistrée pour le moment.
-                  </td>
-                </tr>
-              ) : (
-                chambres.map((chambre) => (
-                  <tr key={chambre.id}>
-                    <td>{chambre.id}</td>
-                    <td>{chambre.numero}</td>
-                    <td>
-                        {Number(chambre.prix).toLocaleString('fr-FR')} FCFA
-                    </td>
-                    <td>
-                        <div className="flex items-center gap-2">
-                        <button
-                            type="button"
-                            className="btn btn-sm btn-circle
-                            shadow-none
-                            bg-transparent
-                            text-blue-600
-                            border-none
-                            hover:bg-blue-50"
-                            onClick={() => handleEditClick(chambre)}
-                            aria-label={`Modifier la chambre ${chambre.numero}`}
-                        >
-                            <Pencil size={16} />
-                        </button>
-
-                        <button
-                            type="button"
-                            className="btn btn-sm btn-circle
-                            shadow-none
-                            bg-transparent
-                            text-red-600
-                            border-none
-                            hover:bg-red-50"
-                            onClick={() => handleDelete(chambre.id)}
-                            aria-label={`Supprimer la chambre ${chambre.numero}`}
-                        >
-                            <Trash2 size={16} />
-                        </button>
-                        </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+        <section className="app-surface overflow-hidden">
+          {chambres.length === 0 ? (
+            <EmptyState
+              icon={BedDouble}
+              title="Aucune chambre enregistrée"
+              description="Ajoutez votre première chambre pour commencer la gestion de l’hôtel."
+              action={<ActionButton icon={Plus} label="Ajouter une chambre" variant="primary" onClick={handleToggleCreate} />}
+            />
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="table">
+                <thead className="bg-slate-50/80 text-xs uppercase tracking-wide text-slate-400">
+                  <tr><th>ID</th><th>Chambres</th><th>Prix par nuit</th><th className="text-right">Actions</th></tr>
+                </thead>
+                <tbody>
+                  {chambres.map((chambre) => (
+                    <tr key={chambre.id} className="hover:bg-slate-50/70">
+                      <td className="text-slate-400">{chambre.id}</td>
+                      <td><div className="flex items-center gap-3"><span className="rounded-xl bg-blue-50 p-2 text-blue-600"><BedDouble size={17} /></span><span className="font-semibold text-slate-800">Chambre {chambre.numero}</span></div></td>
+                      <td className="font-semibold text-slate-700">{Number(chambre.prix).toLocaleString('fr-FR')} FCFA</td>
+                      <td><div className="flex justify-end gap-2"><ActionButton icon={Pencil} label={`Modifier la chambre ${chambre.numero}`} iconOnly onClick={() => handleEditClick(chambre)} /><ActionButton icon={Trash2} label={`Supprimer la chambre ${chambre.numero}`} iconOnly variant="danger" onClick={() => handleDelete(chambre.id)} /></div></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
       )}
     </div>
   )

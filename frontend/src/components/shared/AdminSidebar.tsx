@@ -1,81 +1,83 @@
-import { NavLink } from 'react-router'
+import { NavLink, useNavigate } from 'react-router'
 import {
   LayoutDashboard,
   BedDouble,
   CalendarCheck,
   Users,
   UserCircle,
+  Briefcase,
+  Utensils,
+  LogOut,
 } from 'lucide-react'
+import { useAuth } from '../../hooks/useAuth'
 
 function AdminSidebar() {
+  const { logout } = useAuth()
+  const navigate = useNavigate()
+
   const menuItems = [
-    {
-      label: 'Tableau de bord',
-      path: '/admin',
-      icon: LayoutDashboard,
-    },
-    {
-      label: 'Chambres',
-      path: '/admin/chambres',
-      icon: BedDouble,
-    },
-    {
-      label: 'Réservations',
-      path: '/admin/reservations',
-      icon: CalendarCheck,
-    },
-    {
-      label: 'Clients',
-      path: '/admin/clients',
-      icon: Users,
-    },
+    { label: 'Tableau de bord', path: '/admin', icon: LayoutDashboard },
+    { label: 'Chambres', path: '/admin/chambres', icon: BedDouble },
+    { label: 'Réservations', path: '/admin/reservations', icon: CalendarCheck },
+    { label: 'Clients', path: '/admin/clients', icon: Users },
+    { label: 'Personnel', path: '/admin/personnel', icon: Briefcase },
+    { label: 'Restaurant', path: '/admin/restaurant', icon: Utensils },
   ]
 
+  const handleLogout = async () => {
+    await logout()
+    navigate('/connexion')
+  }
+
+  const linkClass = ({ isActive }: { isActive: boolean }) =>
+    `flex shrink-0 items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-all ${
+      isActive
+        ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/20'
+        : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'
+    }`
+
   return (
-    <aside className="w-64 min-h-screen bg-white border-r border-slate-200 p-5">
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold text-blue-600">RECLA</h1>
-        <p className="text-sm text-slate-500 mt-1">Administration</p>
+    <aside className="w-full shrink-0 border-b border-slate-200/80 bg-white/90 lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-72 lg:flex-col lg:border-b-0 lg:border-r">
+      <div className="flex shrink-0 items-center justify-between p-5 lg:block">
+        <div className="flex items-center gap-3">
+          <div className="rounded-2xl bg-blue-600 p-2.5 text-white shadow-lg shadow-blue-600/20">
+            <BedDouble size={22} />
+          </div>
+          <div>
+            <p className="text-lg font-bold tracking-tight text-slate-950">RECLA</p>
+            <p className="text-xs text-slate-400">Administration</p>
+          </div>
+        </div>
       </div>
 
-      <nav className="space-y-2">
+      <div className="mx-5 mb-4 border-t border-slate-200/70" aria-hidden="true" />
+
+      <nav className="flex gap-2 overflow-x-auto px-4 pb-4 lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto lg:pb-0">
         {menuItems.map((item) => {
           const Icon = item.icon
-
           return (
-            <NavLink
-              key={item.path}
-              to={item.path}
-              end={item.path === '/admin'}
-              className={({ isActive }) =>
-                `flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
-                  isActive
-                    ? 'bg-blue-50 text-blue-600 font-semibold'
-                    : 'text-slate-600 hover:bg-slate-100'
-                }`
-              }
-            >
-              <Icon size={20} />
+            <NavLink key={item.path} to={item.path} end={item.path === '/admin'} className={linkClass}>
+              <Icon size={18} strokeWidth={1.8} />
               <span>{item.label}</span>
             </NavLink>
           )
         })}
       </nav>
 
-      <div className="border-t border-slate-200 mt-8 pt-5">
-        <NavLink
-          to="/admin/profil"
-          className={({ isActive }) =>
-            `flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
-              isActive
-                ? 'bg-blue-50 text-blue-600 font-semibold'
-                : 'text-slate-600 hover:bg-slate-100'
-            }`
-          }
-        >
-          <UserCircle size={20} />
-          <span>Profil</span>
+      <div className="hidden shrink-0 border-t border-slate-100 p-4 lg:block">
+        <NavLink to="/admin/profil" className={linkClass}>
+          <UserCircle size={18} />
+          <span>Mon profil</span>
         </NavLink>
+        <button onClick={handleLogout} className="mt-1 flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600">
+          <LogOut size={18} />
+          <span>Déconnexion</span>
+        </button>
+      </div>
+
+      <div className="flex gap-2 px-4 pb-4 lg:hidden">
+        <NavLink to="/admin/profil" className="btn btn-ghost btn-sm flex-1">Profil</NavLink>
+        <button onClick={handleLogout} className="btn btn-ghost btn-sm flex-1">Déconnexion</button>
       </div>
     </aside>
   )
