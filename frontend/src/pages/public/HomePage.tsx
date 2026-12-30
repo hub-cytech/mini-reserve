@@ -24,17 +24,17 @@ function HomePage() {
   return (
     <main className="min-h-screen">
       <nav className="glass-header sticky top-0 z-40">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6">
-          <Link to="/" className="flex items-center gap-3">
-            <span className="rounded-xl bg-blue-600 p-2 text-white shadow-lg shadow-blue-600/20">
-              <BedDouble size={20} />
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-2.5 sm:px-6">
+          <Link to="/" className="flex items-center gap-2.5">
+            <span className="rounded-xl bg-blue-600 p-1.5 text-white shadow-lg shadow-blue-600/20">
+              <BedDouble size={18} />
             </span>
-            <span className="text-lg font-bold tracking-tight text-slate-950">RECLA</span>
+            <span className="text-base font-bold tracking-tight text-slate-950">RECLA</span>
           </Link>
-          <div className="flex items-center gap-2 sm:gap-5">
-            <Link to="/chambres" className="nav-glass-link hidden px-3 py-2 text-sm font-medium text-slate-500 sm:block">Chambres</Link>
-            <Link to="/restaurant" className="nav-glass-link hidden px-3 py-2 text-sm font-medium text-slate-500 sm:block">Restaurant</Link>
-            <Link to="/connexion" className="inline-flex h-10 items-center rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white transition-colors hover:bg-blue-600">Connexion</Link>
+          <div className="flex items-center gap-2 sm:gap-4">
+            <Link to="/chambres" className="nav-glass-link hidden px-2.5 py-1.5 text-sm font-medium text-slate-500 sm:block">Chambres</Link>
+            <Link to="/restaurant" className="nav-glass-link hidden px-2.5 py-1.5 text-sm font-medium text-slate-500 sm:block">Restaurant</Link>
+            <Link to="/connexion" className="inline-flex h-9 items-center rounded-xl bg-slate-900 px-3.5 text-sm font-semibold text-white transition-colors hover:bg-blue-600">Connexion</Link>
           </div>
         </div>
       </nav>
