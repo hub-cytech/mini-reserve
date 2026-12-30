@@ -32,25 +32,25 @@ function AdminSidebar() {
   const linkClass = ({ isActive }: { isActive: boolean }) =>
     `flex shrink-0 items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-all ${
       isActive
-        ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/20'
-        : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'
+        ? 'bg-blue-600 dark:bg-blue-500 text-white shadow-lg shadow-blue-600/20'
+        : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100'
     }`
 
   return (
-    <aside className="w-full shrink-0 border-b border-slate-200/80 bg-white/90 lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-72 lg:flex-col lg:border-b-0 lg:border-r">
+    <aside className="w-full shrink-0 border-b border-slate-200/80 dark:border-slate-700/80 bg-white/90 dark:bg-slate-900/90 lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-72 lg:flex-col lg:border-b-0 lg:border-r">
       <div className="flex shrink-0 items-center justify-between p-5 lg:block">
         <Link to="/admin" aria-label="Tableau de bord" className="flex items-center gap-3">
-          <div className="rounded-2xl bg-blue-600 p-2.5 text-white shadow-lg shadow-blue-600/20">
+          <div className="rounded-2xl bg-blue-600 dark:bg-blue-500 p-2.5 text-white shadow-lg shadow-blue-600/20">
             <BedDouble size={22} />
           </div>
           <div>
-            <p className="text-lg font-bold tracking-tight text-slate-950">RECLA</p>
+            <p className="text-lg font-bold tracking-tight text-slate-950 dark:text-slate-100">RECLA</p>
             <p className="text-xs text-slate-400">Administration</p>
           </div>
         </Link>
       </div>
 
-      <div className="mx-5 mb-4 border-t border-slate-200/70" aria-hidden="true" />
+      <div className="mx-5 mb-4 border-t border-slate-200/70 dark:border-slate-700/70" aria-hidden="true" />
 
       <nav className="flex gap-2 overflow-x-auto px-4 pb-4 lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto lg:pb-0">
         {menuItems.map((item) => {
@@ -64,12 +64,12 @@ function AdminSidebar() {
         })}
       </nav>
 
-      <div className="hidden shrink-0 border-t border-slate-100 p-4 lg:block">
+      <div className="hidden shrink-0 border-t border-slate-100 dark:border-slate-800 p-4 lg:block">
         <NavLink to="/admin/profil" className={linkClass}>
           <UserCircle size={18} />
           <span>Mon profil</span>
         </NavLink>
-        <button onClick={handleLogout} className="mt-1 flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600">
+        <button onClick={handleLogout} className="mt-1 flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-slate-500 dark:text-slate-400 transition-colors hover:bg-red-50 dark:hover:bg-red-950/50 hover:text-red-600 dark:hover:text-red-400">
           <LogOut size={18} />
           <span>Déconnexion</span>
         </button>

@@ -186,26 +186,26 @@ function RoomsPage() {
       {success && <div className="alert alert-success rounded-2xl">{success}</div>}
 
       {(showForm || isEditing) && (
-        <section className="app-surface p-5 sm:p-6">
+        <section className="rounded-[1.25rem] border border-base-300 bg-base-100 shadow-lg p-5 sm:p-6">
           <div className="mb-6 flex items-center justify-between">
             <div>
-              <h2 className="text-lg font-semibold text-slate-900">{isEditing ? 'Modifier la chambre' : 'Nouvelle chambre'}</h2>
-              <p className="mt-1 text-sm text-slate-500">Renseignez le numéro et le prix par nuit.</p>
+              <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">{isEditing ? 'Modifier la chambre' : 'Nouvelle chambre'}</h2>
+              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Renseignez le numéro et le prix par nuit.</p>
             </div>
             <ActionButton icon={X} label="Fermer" iconOnly variant="ghost" onClick={closeForm} />
           </div>
 
           <form onSubmit={isEditing ? handleUpdate : handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label className="form-control">
-              <span className="label-text mb-2 font-medium text-slate-600">Numéro de chambre</span>
+              <span className="label-text mb-2 font-medium text-slate-600 dark:text-slate-300">Numéro de chambre</span>
               <input type="text" value={formNumero} onChange={(event) => setFormNumero(event.target.value)} placeholder="Ex : 109" className="input input-bordered w-full rounded-xl" required />
             </label>
             <label className="form-control">
-              <span className="label-text mb-2 font-medium text-slate-600">Prix par nuit (FCFA)</span>
+              <span className="label-text mb-2 font-medium text-slate-600 dark:text-slate-300">Prix par nuit (FCFA)</span>
               <input type="number" min="1" value={formPrix} onChange={(event) => setFormPrix(event.target.value)} placeholder="Ex : 28000" className="input input-bordered w-full rounded-xl" required />
             </label>
             <label className="form-control sm:col-span-2">
-              <span className="label-text mb-2 font-medium text-slate-600">Photo de la chambre (facultatif)</span>
+              <span className="label-text mb-2 font-medium text-slate-600 dark:text-slate-300">Photo de la chambre (facultatif)</span>
               <input
                 ref={imageInputRef}
                 type="file"
@@ -221,19 +221,19 @@ function RoomsPage() {
               </div>
             )}
             <div className="flex gap-3 sm:col-span-2">
-              <button type="submit" disabled={saving} className="inline-flex h-11 flex-1 items-center justify-center rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:opacity-50">
+              <button type="submit" disabled={saving} className="inline-flex h-11 flex-1 items-center justify-center rounded-xl bg-blue-600 dark:bg-blue-500 px-5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 dark:hover:bg-blue-400 disabled:opacity-50">
                 {saving ? 'Enregistrement...' : isEditing ? 'Enregistrer les modifications' : 'Ajouter la chambre'}
               </button>
-              <button type="button" onClick={closeForm} className="inline-flex h-11 items-center justify-center rounded-xl bg-slate-100 px-5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200">Annuler</button>
+              <button type="button" onClick={closeForm} className="inline-flex h-11 items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 px-5 text-sm font-semibold text-slate-600 dark:text-slate-300 transition-colors hover:bg-slate-200 dark:hover:bg-slate-700">Annuler</button>
             </div>
           </form>
         </section>
       )}
 
-      {loading && <p className="text-sm text-slate-500">Chargement des chambres...</p>}
+      {loading && <p className="text-sm text-slate-500 dark:text-slate-400">Chargement des chambres...</p>}
 
       {!loading && (
-        <section className="app-surface overflow-hidden">
+        <section className="rounded-[1.25rem] border border-base-300 bg-base-100 shadow-lg overflow-hidden">
           {chambres.length === 0 ? (
             <EmptyState
               icon={BedDouble}
@@ -244,15 +244,15 @@ function RoomsPage() {
           ) : (
             <div className="overflow-x-auto">
               <table className="table">
-                <thead className="bg-slate-50/80 text-xs uppercase tracking-wide text-slate-400">
+                <thead className="bg-slate-50/80 dark:bg-slate-800/80 text-xs uppercase tracking-wide text-slate-400">
                   <tr><th>ID</th><th>Chambres</th><th>Prix par nuit</th><th className="text-right">Actions</th></tr>
                 </thead>
                 <tbody>
                   {chambres.map((chambre) => (
-                    <tr key={chambre.id} className="hover:bg-slate-50/70">
+                    <tr key={chambre.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/70">
                       <td className="text-slate-400">{chambre.id}</td>
-                      <td><div className="flex items-center gap-3"><span className="rounded-xl bg-blue-50 p-2 text-blue-600"><BedDouble size={17} /></span><span className="font-semibold text-slate-800">Chambre {chambre.numero}</span></div></td>
-                      <td className="font-semibold text-slate-700">{Number(chambre.prix).toLocaleString('fr-FR')} FCFA</td>
+                      <td><div className="flex items-center gap-3"><span className="rounded-xl bg-blue-50 dark:bg-blue-950/50 p-2 text-blue-600 dark:text-blue-400"><BedDouble size={17} /></span><span className="font-semibold text-slate-800 dark:text-slate-200">Chambre {chambre.numero}</span></div></td>
+                      <td className="font-semibold text-slate-700 dark:text-slate-200">{Number(chambre.prix).toLocaleString('fr-FR')} FCFA</td>
                       <td><div className="flex justify-end gap-2"><ActionButton icon={Pencil} label={`Modifier la chambre ${chambre.numero}`} iconOnly onClick={() => handleEditClick(chambre)} /><ActionButton icon={Trash2} label={`Supprimer la chambre ${chambre.numero}`} iconOnly variant="danger" onClick={() => handleDelete(chambre.id)} /></div></td>
                     </tr>
                   ))}

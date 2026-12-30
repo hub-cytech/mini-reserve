@@ -7,7 +7,7 @@ function ProtectedRoute({ roles }: { roles?: Role[] }) {
   const location = useLocation()
 
   if (loading) {
-    return <p className="p-8 text-slate-500">Chargement de la session...</p>
+    return <p className="p-8 text-slate-500 dark:text-slate-400">Chargement de la session...</p>
   }
 
   if (!user) {

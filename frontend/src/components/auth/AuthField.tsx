@@ -25,7 +25,7 @@ function AuthField({
 }: AuthFieldProps) {
   return (
     <label className="form-control block">
-      <span className="label-text mb-2 font-medium text-slate-600">{label}</span>
+      <span className="label-text mb-2 font-medium text-slate-600 dark:text-slate-300">{label}</span>
       <div className="relative">
         <Icon
           size={17}
@@ -39,7 +39,7 @@ function AuthField({
           required={required}
           minLength={minLength}
           autoComplete={autoComplete}
-          className="auth-input"
+          className="input input-bordered h-12 w-full rounded-[0.9rem] border-base-300 bg-base-200 pl-11 pr-4 text-sm text-base-content placeholder:text-base-content/50 focus:border-primary focus:bg-base-100 focus:outline-none focus:ring-4 focus:ring-primary/10"
         />
       </div>
     </label>

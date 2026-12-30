@@ -149,7 +149,7 @@ function ReservationsPage() {
         actions={
           <>
             <ActionButton icon={Plus} label="Nouvelle réservation" variant="primary" onClick={handleNewReservation} />
-            <button onClick={handleRefresh} disabled={loading} className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 disabled:opacity-50">
+            <button onClick={handleRefresh} disabled={loading} className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 text-sm font-medium text-slate-600 dark:text-slate-300 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50">
               <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
               {loading ? 'Actualisation...' : 'Actualiser'}
             </button>
@@ -160,11 +160,11 @@ function ReservationsPage() {
       {error && <div className="alert alert-error rounded-2xl">{error}</div>}
 
       {showForm && (
-        <section className="app-surface p-5 sm:p-6">
+        <section className="rounded-[1.25rem] border border-base-300 bg-base-100 shadow-lg p-5 sm:p-6">
           <div className="mb-6 flex items-center justify-between">
             <div>
-              <h2 className="text-lg font-semibold text-slate-900">{editingId !== null ? 'Modifier la réservation' : 'Nouvelle réservation'}</h2>
-              <p className="mt-1 text-sm text-slate-500">Les dates sont au format natif du navigateur.</p>
+              <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">{editingId !== null ? 'Modifier la réservation' : 'Nouvelle réservation'}</h2>
+              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Les dates sont au format natif du navigateur.</p>
             </div>
             <ActionButton icon={X} label="Fermer le formulaire" iconOnly variant="ghost" onClick={closeForm} />
           </div>
@@ -174,28 +174,28 @@ function ReservationsPage() {
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <label className="form-control">
-                <span className="label-text mb-2 font-medium text-slate-600">Nom du client</span>
+                <span className="label-text mb-2 font-medium text-slate-600 dark:text-slate-300">Nom du client</span>
                 <input type="text" name="nom_client" value={formData.nom_client} onChange={handleInputChange} placeholder="Ex : Kossi Mensah" className="input input-bordered w-full rounded-xl" required />
               </label>
               <label className="form-control">
-                <span className="label-text mb-2 font-medium text-slate-600">Chambre</span>
+                <span className="label-text mb-2 font-medium text-slate-600 dark:text-slate-300">Chambre</span>
                 <select name="chambre_id" value={formData.chambre_id} onChange={handleInputChange} className="select select-bordered w-full rounded-xl" required disabled={chambres.length === 0}>
                   <option value="" disabled>Sélectionner une chambre</option>
                   {chambres.map((chambre) => <option key={chambre.id} value={chambre.id}>Chambre {chambre.numero}</option>)}
                 </select>
               </label>
               <label className="form-control">
-                <span className="label-text mb-2 font-medium text-slate-600">Date d’arrivée</span>
+                <span className="label-text mb-2 font-medium text-slate-600 dark:text-slate-300">Date d’arrivée</span>
                 <input type="date" name="date_arrivee" value={formData.date_arrivee} onChange={handleInputChange} className="input input-bordered w-full rounded-xl" required />
               </label>
               <label className="form-control">
-                <span className="label-text mb-2 font-medium text-slate-600">Date de départ</span>
+                <span className="label-text mb-2 font-medium text-slate-600 dark:text-slate-300">Date de départ</span>
                 <input type="date" name="date_depart" min={formData.date_arrivee} value={formData.date_depart} onChange={handleInputChange} className="input input-bordered w-full rounded-xl" required />
               </label>
             </div>
-            <div className="flex justify-end gap-3 border-t border-slate-100 pt-5">
-              <button type="button" onClick={closeForm} className="inline-flex h-11 items-center rounded-xl bg-slate-100 px-5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200">Annuler</button>
-              <button type="submit" className="inline-flex h-11 items-center rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-blue-700">
+            <div className="flex justify-end gap-3 border-t border-slate-100 dark:border-slate-800 pt-5">
+              <button type="button" onClick={closeForm} className="inline-flex h-11 items-center rounded-xl bg-slate-100 dark:bg-slate-800 px-5 text-sm font-semibold text-slate-600 dark:text-slate-300 transition-colors hover:bg-slate-200 dark:hover:bg-slate-700">Annuler</button>
+              <button type="submit" className="inline-flex h-11 items-center rounded-xl bg-blue-600 dark:bg-blue-500 px-5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 dark:hover:bg-blue-400">
                 {editingId !== null ? 'Enregistrer les modifications' : 'Enregistrer'}
               </button>
             </div>
@@ -203,10 +203,10 @@ function ReservationsPage() {
         </section>
       )}
 
-      {loading && <p className="text-sm text-slate-500">Chargement des réservations...</p>}
+      {loading && <p className="text-sm text-slate-500 dark:text-slate-400">Chargement des réservations...</p>}
 
       {!loading && !error && (
-        <section className="app-surface overflow-hidden">
+        <section className="rounded-[1.25rem] border border-base-300 bg-base-100 shadow-lg overflow-hidden">
           {reservations.length === 0 ? (
             <EmptyState
               icon={CalendarCheck}
@@ -217,16 +217,16 @@ function ReservationsPage() {
           ) : (
             <div className="overflow-x-auto">
               <table className="table">
-                <thead className="bg-slate-50/80 text-xs uppercase tracking-wide text-slate-400">
+                <thead className="bg-slate-50/80 dark:bg-slate-800/80 text-xs uppercase tracking-wide text-slate-400">
                   <tr><th>ID</th><th>Client</th><th>Chambre</th><th>Séjour</th><th>Statut</th><th className="text-right">Actions</th></tr>
                 </thead>
                 <tbody>
                   {reservations.map((reservation) => (
-                    <tr key={reservation.id} className="hover:bg-slate-50/70">
+                    <tr key={reservation.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/70">
                       <td className="text-slate-400">{reservation.id}</td>
-                      <td className="font-medium text-slate-800">{reservation.nom_client}</td>
-                      <td><span className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">#{reservation.numero_chambre}</span></td>
-                      <td><p className="text-sm text-slate-600">{formatDate(reservation.date_arrivee)}</p><p className="text-xs text-slate-400">au {formatDate(reservation.date_depart)}</p></td>
+                      <td className="font-medium text-slate-800 dark:text-slate-200">{reservation.nom_client}</td>
+                      <td><span className="rounded-lg bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:text-slate-300">#{reservation.numero_chambre}</span></td>
+                      <td><p className="text-sm text-slate-600 dark:text-slate-300">{formatDate(reservation.date_arrivee)}</p><p className="text-xs text-slate-400">au {formatDate(reservation.date_depart)}</p></td>
                       <td><StatusBadge status={reservation.statut} /></td>
                       <td>
                         <div className="flex justify-end gap-2">
