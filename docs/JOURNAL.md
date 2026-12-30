@@ -1,7 +1,7 @@
 # Journal pédagogique
 
 Ce journal retrace les différentes étapes
-d'apprentissage du projet Mini Reserve.
+d'apprentissage du projet RECLA, aussi appelé Mini Reserve.
 
 ## 1. Création du serveur backend
 
@@ -101,13 +101,6 @@ d'apprentissage du projet Mini Reserve.
 - Vérifier les dates de manière cohérente.
 - Organiser progressivement le code.
 
-## Prochaines notions à étudier
-
-- Finalisation de la documentation API.
-- Architecture du frontend.
-- Communication entre frontend et backend.
-- Consommation d'une API REST.
-
 ## 9. Audit et correction de la sécurité
 
 ### Notions apprises
@@ -141,3 +134,65 @@ d'apprentissage du projet Mini Reserve.
   l’inscription.
 - Un décodage complet des images avec une bibliothèque dédiée
   resterait un durcissement complémentaire.
+
+## 10. Frontend fullstack et authentification
+
+### Notions apprises
+- Structurer une application React avec des pages, layouts et services.
+- Centraliser les appels HTTP avec `fetch` et `credentials: 'include'`.
+- Utiliser les contexts pour l'authentification et le thème.
+- Protéger les routes frontend selon les rôles.
+- Garder le backend comme autorité pour les validations et autorisations.
+
+### Difficultés rencontrées
+- Conserver une organisation compatible avec Fast Refresh.
+- Éviter de stocker le jeton de session dans le `localStorage`.
+- Ne pas confondre une protection visuelle React avec une sécurité backend.
+
+### Résultats obtenus
+- Pages publiques, administration et espace client présents.
+- Inscription, connexion, déconnexion et profil reliés à l'API.
+- Services frontend centralisés pour les chambres, réservations,
+  clients, personnel, restaurant, paiements et images.
+
+## 11. Design system et thèmes
+
+### Notions apprises
+- Utilisation de Tailwind CSS et daisyUI avec des couleurs sémantiques.
+- Définition d'une palette claire personnalisée avec des variables CSS.
+- Adaptation du mode sombre avec une variante `dark`.
+- Utilisation de `backdrop-filter` et de box-shadows douces.
+
+### Difficultés rencontrées
+- Safari nécessite une attention particulière pour le flou d'une navbar
+  sticky ; `transform-gpu` a permis de corriger le rendu.
+- Certains fonds daisyUI restent opaques sans `color-mix`, ce qui masque
+  l'effet du flou.
+- Éviter de réintroduire du CSS classique lorsque Tailwind suffit.
+
+### Résultats obtenus
+- Sélecteur de thème Clair, Sombre et Système avec une icône unique.
+- Préférence sauvegardée dans `localStorage` sous `recla-theme`.
+- Palette claire harmonisée, ombres adoucies et sections délimitées.
+- Suppression des bordures bleues au survol hors navbar.
+
+## 12. Git, GitHub et préparation du déploiement
+
+### Notions apprises
+- Travaille sur une branche de fonctionnalité avant de fusionner dans `main`.
+- Une fusion fast-forward ne crée pas de commit de merge supplémentaire.
+- Conserver les tags et utiliser `git revert` pour annuler un commit sans
+  réécrire l'historique.
+- Ne jamais committer `.env`, les mots de passe ou les secrets.
+
+### Résultats obtenus
+- Commit `783f757` poussé sur `feat/design-accueil`.
+- Fusion fast-forward dans `main`, puis push de `origin/main`.
+- Checklist de déploiement disponible dans `docs/DEPLOYMENT.md`.
+- Aucun déploiement en production n'a encore été effectué.
+
+### Prochaines étapes
+- Ajouter la vérification de l'adresse email à l'inscription.
+- Ajouter des tests automatisés backend.
+- Remplacer les contenus de démonstration par les informations réelles.
+- Valider la checklist de déploiement avant la mise en production.

@@ -3,7 +3,7 @@
 Toutes les modifications importantes du projet sont
 documentées dans ce fichier.
 
-## [Non publié]
+## [Non publié] - 2026-12-30
 
 ### Ajouté
 
@@ -27,6 +27,13 @@ documentées dans ce fichier.
 - Gestion des routes inexistantes avec le statut 404.
 - Gestion centralisée des erreurs HTTP.
 
+- Interface frontend React, TypeScript et Vite avec pages publiques,
+  administration et espace client.
+- Inscription, connexion, déconnexion et protection des routes par rôle.
+- Thèmes clair, sombre et système avec préférence sauvegardée.
+- Pages de gestion des clients, du personnel et du restaurant.
+- Images optimisées et services frontend centralisés.
+
 ### Modifié
 
 - Séparation des routes et des contrôleurs.
@@ -35,6 +42,12 @@ documentées dans ce fichier.
 - Exclusion du fichier .env du dépôt Git.
 - Intégration des middlewares dans app.js.
 - Amélioration de la gestion des erreurs internes.
+
+- Harmonisation de la palette claire avec Tailwind et daisyUI.
+- Refonte de la page d'accueil et de ses sections.
+- Navbar sticky avec flou au scroll et adaptation Safari.
+- Ombres plus douces et délimitation visuelle des sections.
+- Sélecteur de thème icône unique et circulaire.
 
 ### Corrigé
 
@@ -46,6 +59,11 @@ documentées dans ce fichier.
 - Gestion des erreurs HTTP.
 - Masquage des détails techniques des erreurs internes
   dans les réponses HTTP 500.
+
+- Correction des classes Tailwind obsolètes dans la page d'accueil.
+- Correction du flou de la navbar dans Safari.
+- Suppression des bordures bleues au survol hors navbar.
+- Réduction et adoucissement des ombres des plats au survol.
 
 ### Sécurité
 
@@ -65,3 +83,4 @@ documentées dans ce fichier.
 - Messages d’erreur SQL génériques et logs sans query string.
 - Ajout des migrations `003_payments_security.sql` et
   `004_auth_security.sql`.
+- Vérification des rôles `admin` et `client` sur les routes sensibles.

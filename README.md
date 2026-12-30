@@ -1,92 +1,80 @@
 # RECLA
 
-**RECLA** est un projet pédagogique de développement backend visant à concevoir une API REST de gestion de chambres et de réservations.
+**RECLA** est un projet pédagogique fullstack de gestion hôtelière. Il permet de gérer les chambres, les réservations, les clients, le personnel et le restaurant, avec des espaces publics, client et administration.
 
-Le projet permet de mettre en pratique les notions fondamentales du développement côté serveur avec Node.js, Express.js et MySQL.
+Le projet met en pratique le développement backend avec Node.js, Express.js et MySQL, ainsi que le développement frontend avec React, TypeScript et Vite.
 
 ## Objectifs du projet
 
-- Comprendre le fonctionnement d'un serveur backend.
-- Concevoir une API REST.
-- Connecter un serveur backend à une base de données MySQL.
-- Effectuer des opérations CRUD.
-- Comprendre les relations entre les tables et les clés étrangères.
-- Manipuler des requêtes SQL paramétrées.
-- Mettre en place des règles de validation métier.
-- Organiser le code en routes, contrôleurs et middlewares.
-- Tester les endpoints avec Postman.
+- Concevoir et consommer une API REST.
+- Connecter le frontend à l'API et l'API à MySQL.
+- Effectuer des opérations CRUD et respecter les règles métier.
+- Mettre en place l'authentification et les rôles `admin` et `client`.
+- Protéger les routes et les données côté backend.
+- Construire une interface responsive avec React et Tailwind CSS.
+- Tester les endpoints avec Postman et vérifier le frontend avec lint/build.
 - Gérer les versions du projet avec Git et GitHub.
 
 ## Technologies utilisées
 
-- **Node.js** : environnement d'exécution JavaScript.
-- **Express.js** : framework de développement backend.
-- **MySQL** : système de gestion de base de données.
-- **mysql2** : bibliothèque de connexion à MySQL.
-- **dotenv** : gestion des variables d'environnement.
-- **Postman** : test des endpoints de l'API.
-- **Git et GitHub** : gestion des versions et hébergement du code.
+- **Backend** : Node.js, Express.js, MySQL, mysql2 et dotenv.
+- **Frontend** : React, TypeScript, Vite, React Router et Lucide React.
+- **Styles** : Tailwind CSS 4 et daisyUI 5.
+- **Tests** : Postman pour l'API, `npm run lint` et `npm run build` pour le frontend.
+- **Git et GitHub** : gestion des versions, des branches et de l'historique.
 
 ## Fonctionnalités
 
-### Gestion des chambres
+### Espaces et authentification
 
-- Afficher les chambres.
-- Ajouter une chambre.
-- Modifier une chambre.
-- Supprimer une chambre.
-- Vérifier la validité des données.
-- Empêcher les doublons de numéros de chambre.
-- Empêcher la suppression d'une chambre associée à des réservations.
-- Ajouter facultativement une photo à une chambre.
+- Pages publiques pour l'accueil, les chambres et le restaurant.
+- Inscription, connexion, déconnexion et consultation du profil.
+- Rôles `admin` et `client` vérifiés par le backend.
+- Routes privées protégées dans React et dans l'API.
+- Session dans un cookie `HttpOnly`, sans jeton dans le `localStorage`.
 
-### Photos des chambres et du restaurant
+### Gestion hôtelière
 
-Les administrateurs peuvent ajouter une image JPG, PNG, WebP ou GIF de 5 Mo
-maximum via `POST /api/uploads`. Les fichiers sont enregistrés localement
-dans `backend/uploads` et ce dossier est ignoré par Git. Les pages
-publices et client affichent la photo lorsqu'elle est disponible.
+- Gestion des chambres et prévention des doublons de numéros.
+- Gestion des réservations, des statuts et des chevauchements.
+- Pages de gestion des clients, du personnel et du restaurant.
+- Upload d'images JPG, PNG, WebP ou GIF de 5 Mo maximum pour l'administration.
+- Simulation de paiement liée à une réservation, sans vrai prestataire financier.
 
-### Gestion des réservations
+### Interface frontend
 
-- Afficher les réservations.
-- Ajouter une réservation.
-- Modifier une réservation.
-- Supprimer une réservation.
-- Modifier le statut d'une réservation.
-- Vérifier la cohérence des dates.
-- Vérifier l'existence de la chambre.
-- Vérifier la disponibilité de la chambre.
-- Empêcher les chevauchements de réservations confirmées.
+- Accueil recensant les espaces de l'hôtel et les informations pratiques.
+- Tableau de bord et pages d'administration.
+- Espace client pour les chambres, réservations, restaurant et profil.
+- Thèmes clair, sombre et système avec préférence sauvegardée.
+- Images optimisées, ombres douces et sections visuellement délimitées.
 
 ## Structure du projet
 
 ```text
 mini-reserv/
-│
 ├── backend/
 │   ├── controllers/
-│   │   ├── chambresController.js
-│   │   └── reservationsController.js
-│   │
 │   ├── middlewares/
-│   │   ├── logger.js
-│   │   ├── maintenance.js
-│   │   └── errorHandler.js
-│   │
+│   ├── migrations/
 │   ├── routes/
-│   │   ├── chambres.js
-│   │   └── reservations.js
-│   │
+│   ├── scripts/
 │   ├── app.js
 │   ├── db.js
-│   ├── .env
-│   ├── package.json
-│   └── package-lock.json
-│
+│   └── schema.sql
+├── frontend/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── context/
+│   │   ├── hooks/
+│   │   ├── layouts/
+│   │   ├── pages/
+│   │   ├── services/
+│   │   └── types/
+│   └── package.json
 ├── docs/
+│   ├── DEPLOYMENT.md
 │   └── JOURNAL.md
-│
 ├── .gitignore
 ├── README.md
 └── CHANGELOG.md
@@ -100,24 +88,61 @@ en production, et la déconnexion révoque la version de session de l'utilisateu
 
 ## Endpoints de l'API
 
+Les routes protégées nécessitent le cookie de session. Les opérations
+d'administration sont réservées au rôle `admin`.
+
+### Authentification
+
+| Méthode | Endpoint | Description |
+|---------|----------|-------------|
+| POST | /api/auth/register | Créer un compte client |
+| POST | /api/auth/login | Ouvrir une session |
+| POST | /api/auth/logout | Fermer la session |
+| GET | /api/auth/me | Obtenir l'utilisateur connecté |
+| PUT | /api/auth/profile | Modifier le profil |
+
 ### Chambres
 
 | Méthode | Endpoint | Description |
 |---------|----------|-------------|
 | GET | /api/chambres | Afficher les chambres |
-| POST | /api/chambres | Ajouter une chambre |
-| PUT | /api/chambres/:id | Modifier une chambre |
-| DELETE | /api/chambres/:id | Supprimer une chambre |
+| POST | /api/chambres | Ajouter une chambre — admin |
+| PUT | /api/chambres/:id | Modifier une chambre — admin |
+| DELETE | /api/chambres/:id | Supprimer une chambre — admin |
 
 ### Réservations
 
 | Méthode | Endpoint | Description |
 |---------|----------|-------------|
-| GET | /api/reservations | Afficher les réservations |
-| POST | /api/reservations | Ajouter une réservation |
-| PUT | /api/reservations/:id | Modifier une réservation |
+| GET | /api/reservations | Afficher les réservations autorisées |
+| POST | /api/reservations | Créer une réservation authentifiée |
+| PUT | /api/reservations/:id | Modifier une réservation — admin |
 | PATCH | /api/reservations/:id/statut | Modifier le statut |
-| DELETE | /api/reservations/:id | Supprimer une réservation |
+| DELETE | /api/reservations/:id | Supprimer une réservation — admin |
+
+### Clients, personnel et restaurant
+
+| Méthode | Endpoint | Description |
+|---------|----------|-------------|
+| GET | /api/clients | Lister les clients — admin |
+| PUT | /api/clients/:id | Modifier un client — admin |
+| DELETE | /api/clients/:id | Supprimer un client — admin |
+| GET | /api/personnel | Lister le personnel — admin |
+| POST | /api/personnel | Ajouter un membre du personnel — admin |
+| PUT | /api/personnel/:id | Modifier un membre du personnel — admin |
+| DELETE | /api/personnel/:id | Supprimer un membre du personnel — admin |
+| GET | /api/restaurant | Afficher les éléments du restaurant |
+| POST | /api/restaurant | Ajouter un élément — admin |
+| PUT | /api/restaurant/:id | Modifier un élément — admin |
+| DELETE | /api/restaurant/:id | Supprimer un élément — admin |
+
+### Paiements et images
+
+| Méthode | Endpoint | Description |
+|---------|----------|-------------|
+| GET | /api/payments | Afficher les paiements autorisés |
+| POST | /api/payments/simulate | Simuler un paiement |
+| POST | /api/uploads | Envoyer une image — admin |
 
 ## Middlewares
 
@@ -149,30 +174,28 @@ les requêtes HTTP et les erreurs.
 
 ```bash
 git clone https://github.com/hub-cytech/mini-reserve.git
+cd mini-reserve
 ```
 
-### 2. Accéder au dossier backend
+### 2. Configurer le backend
+
+Depuis `backend`, installer les dépendances :
 
 ```bash
-cd mini-reserve/backend
-```
-
-### 3. Installer les dépendances
-
-```bash
+cd backend
 npm install
 ```
 
-### 4. Configurer la base de données
-
-Créer un fichier `.env` dans le dossier `backend` et renseigner les variables suivantes :
+Créer `backend/.env` avec des valeurs locales, sans jamais le committer :
 
 ```env
+NODE_ENV=development
 DB_HOST=localhost
 DB_USER=utilisateur_mysql
 DB_PASSWORD=mot_de_passe
-DB_NAME=nom_base_de_donnees
+DB_NAME=mini_reserv
 AUTH_SECRET=une_cle_secrete_locale_longue_et_aleatoire
+FRONTEND_URL=http://localhost:5173
 ADMIN_NOM=Administrateur
 ADMIN_EMAIL=admin@example.com
 ADMIN_PASSWORD=mot_de_passe_admin_local
@@ -180,50 +203,78 @@ ADMIN_PASSWORD=mot_de_passe_admin_local
 
 S'assurer que MySQL est opérationnel et que la base de données est créée.
 
-### Initialiser les nouvelles tables
+### 3. Initialiser la base et l'administrateur
 
 Pour une nouvelle base, exécuter une seule fois `backend/schema.sql`. Le script
-crée toutes les tables dans le bon ordre, avec les clés étrangères et les
-contraintes de dates, de session et de paiement.
+crée les tables, les clés étrangères et les contraintes nécessaires.
 
-Pour une base existante créée avant ces migrations, appliquer dans l'ordre :
-`002_images.sql`, `003_payments_security.sql` et `004_auth_security.sql`.
+Pour une base existante créée avant ces migrations, appliquer dans l'ordre,
+uniquement si elles ne sont pas déjà appliquées :
+
+- `backend/migrations/002_images.sql` ;
+- `backend/migrations/003_payments_security.sql` ;
+- `backend/migrations/004_auth_security.sql`.
+
 Ne jamais relancer une migration déjà appliquée sur la base actuelle.
 
-Créer ensuite le premier administrateur depuis le dossier `backend` :
+Créer ensuite le premier administrateur depuis `backend` :
 
 ```bash
 node scripts/createAdmin.js
 ```
 
-Le script utilise les variables locales `ADMIN_NOM`, `ADMIN_EMAIL` et `ADMIN_PASSWORD`. Aucun mot de passe n'est écrit dans le code source.
+Le script utilise `ADMIN_NOM`, `ADMIN_EMAIL` et `ADMIN_PASSWORD` depuis l'environnement local.
 
-### 5. Démarrer le serveur
+### 4. Démarrer le backend
 
 ```bash
-node app.js
+npm run dev
 ```
 
-Le serveur démarre sur le port 3000.
+L'API répond sur `http://localhost:3000/api`.
 
-Adresse de l'API :
+### 5. Démarrer le frontend
 
-```text
-http://localhost:3000
+Dans un second terminal, depuis `frontend` :
+
+```bash
+cd frontend
+npm install
+npm run dev
 ```
 
-## Tests
+Le frontend Vite répond sur `http://localhost:5173`.
 
-Les endpoints de l'API sont testés avec Postman.
+Par défaut, le frontend utilise `http://localhost:3000/api` en développement.
+Pour le personnaliser, créer `frontend/.env` :
 
-Les tests portent notamment sur :
+```env
+VITE_API_URL=http://localhost:3000/api
+```
 
-- Les opérations CRUD.
-- La validation des données.
-- Les erreurs et les codes de réponse HTTP.
-- La disponibilité des chambres.
-- Les conflits de réservation.
-- Les changements de statut.
+En production, privilégier une URL same-origin `/api` ou une URL HTTPS configurée
+avec `VITE_API_URL`.
+
+## Tests et vérifications
+
+Les endpoints de l'API sont testés avec Postman. Les scénarios couvrent notamment :
+
+- les opérations CRUD et les codes HTTP ;
+- la validation des données et les erreurs ;
+- la disponibilité des chambres et les chevauchements ;
+- les changements de statut et la réactivation ;
+- l'authentification, les rôles et la révocation de session ;
+- la simulation de paiement et les uploads d'images.
+
+Pour le frontend :
+
+```bash
+cd frontend
+npm run lint
+npm run build
+```
+
+Les tests automatisés backend ne sont pas encore configurés dans `package.json`.
 
 ## Déploiement
 
@@ -232,34 +283,32 @@ La checklist de mise en production est disponible dans
 
 ## Statut du projet
 
-Projet pédagogique en cours de développement.
+Projet pédagogique fullstack en cours de développement.
 
 ### Fonctionnalités réalisées
 
-- [x] Création du serveur Express.
-- [x] Connexion à MySQL.
-- [x] Gestion des chambres.
-- [x] Gestion des réservations.
-- [x] Validation des données.
-- [x] Gestion des conflits de réservation.
-- [x] Séparation des routes et des contrôleurs.
-- [x] Configuration avec les variables d'environnement.
-- [x] Tests avec Postman.
-- [x] Création du middleware logger.
-- [x] Création du middleware de maintenance.
-- [x] Gestion centralisée des erreurs.
-- [x] Gestion des routes inexistantes.
-- [x] Protection des détails des erreurs internes.
+- [x] Serveur Express et connexion MySQL.
+- [x] Gestion des chambres et des réservations avec règles métier.
+- [x] Authentification, rôles `admin` et `client`, routes protégées.
+- [x] Pages publiques, administration et espace client dans React.
+- [x] Services frontend centralisés pour communiquer avec l'API.
+- [x] Thèmes clair, sombre et système.
+- [x] Upload d'images administrateur et paiement simulé côté backend.
+- [x] Vérifications `npm run lint` et `npm run build` du frontend.
+- [x] Documentation de déploiement dans `docs/DEPLOYMENT.md`.
 
-### Prochaines étapes
+### Limites et prochaines étapes
 
-- [ ] Finaliser la documentation de l'API.
-- [ ] Préparer le développement du frontend.
-- [ ] Connecter le frontend à l'API.
+- [ ] Ajouter une vérification de l'adresse email à l'inscription.
+- [ ] Prévoir un décodage complet des images avec une bibliothèque dédiée si nécessaire.
+- [ ] Ajouter des tests automatisés backend.
+- [ ] Remplacer les contenus de démonstration par les informations réelles de l'hôtel.
+- [ ] Valider et effectuer le déploiement en production.
 
 ## Versions et retour à une version
 
-Le tag `v1.0.0` marque la version publiée sur GitHub.
+Le tag `v1.0.0` correspond à une release précédente. Les commits suivants sont
+disponibles sur `main` ; aucun nouveau tag n'a été créé pour la version courante.
 
 Pour consulter cette version localement :
 
